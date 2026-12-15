@@ -378,19 +378,6 @@ app.post("/chat", requireLogin, async (req, res) => {
     );
 
     let title = conversationResult.rows[0].title;
-    if (title === "گفتگوی جدید") {
-      title = message.replace(/\s+/g, " ").slice(0, 38);
-      if (message.length > 38) title += "…";
-      await db.query(
-        "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",
-        [title, conversationId]
-      );
-    } else {
-      await db.query(
-        "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
-        [conversationId]
-      );
-    }
 
     const currentMessage = imageDataUrl
       ? {
@@ -441,10 +428,58 @@ app.post("/chat", requireLogin, async (req, res) => {
       "INSERT INTO doc_messages (conversation_id, role, content) VALUES ($1, $2, $3)",
       [conversationId, "assistant", reply]
     );
-    await db.query(
-      "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
-      [conversationId]
-    );
+
+    if (title === "گفتگوی جدید") {
+      try {
+        const titleResponse = await fetch(
+          "https://api.groq.com/openai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Authorization": "Bearer " + GROQ_API_KEY,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              model: "openai/gpt-oss-120b",
+              messages: [
+                {
+                  role: "system",
+                  content: "برای یک گفتگوی فارسی، فقط یک عنوان کوتاه و دقیق ۲ تا ۶ کلمه‌ای بنویس که موضوع اصلی گفتگو را نشان دهد. هیچ توضیح، گیومه یا علامت اضافه‌ای ننویس."
+                },
+                {
+                  role: "user",
+                  content: "پیام کاربر: " + message.slice(0, 2500) + "\\nپاسخ DOC: " + reply.slice(0, 1500)
+                }
+              ],
+              temperature: 0.2,
+              max_completion_tokens: 40
+            })
+          }
+        );
+        const titleData = await titleResponse.json();
+        const generatedTitle = titleData.choices?.[0]?.message?.content
+          ?.trim()
+          .replace(/^["'«»]+|["'«»]+$/g, "")
+          .replace(/[\\r\\n]+/g, " ")
+          .slice(0, 60);
+        if (titleResponse.ok && generatedTitle) title = generatedTitle;
+      } catch (titleError) {
+        console.error("Automatic title generation failed:", titleError.message);
+      }
+
+      if (title === "گفتگوی جدید") {
+        title = message.replace(/\\s+/g, " ").slice(0, 38) || "گفتگوی جدید";
+      }
+      await db.query(
+        "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",
+        [title, conversationId]
+      );
+    } else {
+      await db.query(
+        "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
+        [conversationId]
+      );
+    }
 
     res.json({ reply, title });
   } catch (error) {

@@ -1,8 +1,8 @@
-
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
 const crypto = require("crypto");
+const { Pool } = require("pg");
 
 const app = express();
 
@@ -16,9 +16,26 @@ const USERNAME = process.env.DOC_USERNAME;
 const PASSWORD = process.env.DOC_PASSWORD;
 const SESSION_SECRET = process.env.DOC_SESSION_SECRET;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
+const DATABASE_URL = process.env.DATABASE_URL;
 
 const COOKIE_NAME = "doc_session";
 const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
+
+const db = DATABASE_URL
+  ? new Pool({
+      connectionString: DATABASE_URL,
+      ssl: { rejectUnauthorized: true },
+      max: 5,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000
+    })
+  : null;
+
+if (db) {
+  db.on("error", (error) => {
+    console.error("Unexpected database error:", error.message);
+  });
+}
 
 function sign(value) {
   return crypto
@@ -35,7 +52,7 @@ function createSession(username) {
 
 function isAuthenticated(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\\s*)doc_session=([^;]+)/);
 
   if (!match) return false;
 
@@ -50,7 +67,6 @@ function isAuthenticated(req) {
   if (Number(expires) < Date.now()) return false;
 
   const expected = sign(payload);
-
   const a = Buffer.from(signature);
   const b = Buffer.from(expected);
 
@@ -68,9 +84,35 @@ function requireLogin(req, res, next) {
   next();
 }
 
-// بررسی تنظیمات ضروری
+// آماده‌سازی دیتابیس و جدول تاریخچهٔ گفت‌وگو
+async function initializeDatabase() {
+  if (!db) {
+    throw new Error("DATABASE_URL در تنظیمات سرور تعریف نشده است.");
+  }
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_messages (
+      id BIGSERIAL PRIMARY KEY,
+      role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS doc_messages_created_at_idx
+    ON doc_messages (created_at)
+  `);
+
+  console.log("DOC database is connected and ready.");
+}
+
+// بررسی وضعیت سرور
 app.get("/status", (req, res) => {
-  res.json({ ready: true });
+  res.json({
+    ready: true,
+    database: Boolean(db)
+  });
 });
 
 // ورود
@@ -95,7 +137,6 @@ app.post("/login", (req, res) => {
   }
 
   const userOK = username === USERNAME;
-
   const submitted = Buffer.from(password);
   const correct = Buffer.from(PASSWORD);
 
@@ -139,7 +180,7 @@ app.post("/logout", (req, res) => {
   res.json({ success: true });
 });
 
-// گفت‌وگو با هوش مصنوعی
+// گفت‌وگو با هوش مصنوعی همراه با ذخیرهٔ تاریخچه در دیتابیس
 app.post("/chat", requireLogin, async (req, res) => {
   try {
     const message = req.body?.message;
@@ -160,6 +201,24 @@ app.post("/chat", requireLogin, async (req, res) => {
       });
     }
 
+    if (!db) {
+      return res.status(503).json({
+        error: "حافظهٔ DOC هنوز به دیتابیس وصل نشده است."
+      });
+    }
+
+    // آخرین 20 پیام برای حفظ پیوستگی مکالمه به مدل فرستاده می‌شود.
+    const historyResult = await db.query(
+      "SELECT role, content FROM doc_messages ORDER BY id DESC LIMIT 20"
+    );
+    const history = historyResult.rows.reverse();
+
+    // پیام کاربر قبل از فراخوانی مدل ذخیره می‌شود.
+    await db.query(
+      "INSERT INTO doc_messages (role, content) VALUES ($1, $2)",
+      ["user", message.trim()]
+    );
+
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
@@ -173,8 +232,9 @@ app.post("/chat", requireLogin, async (req, res) => {
           messages: [
             {
               role: "system",
-              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید."
+              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. از پیام‌های قبلی برای حفظ پیوستگی گفت‌وگو استفاده کن."
             },
+            ...history,
             {
               role: "user",
               content: message.trim()
@@ -203,6 +263,12 @@ app.post("/chat", requireLogin, async (req, res) => {
       });
     }
 
+    // پاسخ DOC نیز برای استفاده در گفت‌وگوهای بعدی ذخیره می‌شود.
+    await db.query(
+      "INSERT INTO doc_messages (role, content) VALUES ($1, $2)",
+      ["assistant", reply]
+    );
+
     res.json({ reply });
 
   } catch (error) {
@@ -214,6 +280,17 @@ app.post("/chat", requireLogin, async (req, res) => {
   }
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`DOC AI is running on port ${PORT}`);
-});
+async function startServer() {
+  try {
+    await initializeDatabase();
+
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`DOC AI is running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Database startup error:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();

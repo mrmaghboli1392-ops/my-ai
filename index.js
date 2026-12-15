@@ -149,6 +149,43 @@ app.get("/status", (req, res) => {
   res.json({ ready: true, database: Boolean(db) });
 });
 
+/* بررسی امن اتصال ربات روبیکا؛ فقط کاربر واردشده به DOC می‌تواند اجرا کند. */
+app.get("/rubika/test", requireLogin, async (req, res) => {
+  const token = process.env.RUBIKA_BOT_TOKEN;
+  if (!token) {
+    return res.status(503).json({ connected: false, error: "توکن ربات روبیکا در سرور تنظیم نشده است." });
+  }
+
+  try {
+    const response = await fetch(
+      `https://botapi.rubika.ir/v3/${encodeURIComponent(token)}/getMe`,
+      { method: "POST" }
+    );
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data?.ok === false || (data?.status && data.status !== "OK")) {
+      console.error("Rubika getMe failed:", response.status, data?.status || "unknown");
+      return res.status(502).json({
+        connected: false,
+        error: "روبیکا توکن را تأیید نکرد. تنظیم توکن و وضعیت ربات را بررسی کن."
+      });
+    }
+
+    const bot = data?.bot || data?.result?.bot || data?.data?.bot || data?.result || data?.data;
+    res.json({
+      connected: true,
+      bot: bot && typeof bot === "object" ? {
+        title: bot.bot_title || bot.title || null,
+        username: bot.username || null,
+        botId: bot.bot_id || null
+      } : null
+    });
+  } catch (error) {
+    console.error("Rubika connection error:", error.message);
+    res.status(502).json({ connected: false, error: "ارتباط با API روبیکا برقرار نشد." });
+  }
+});
+
 app.post("/login", (req, res) => {
   if (!USERNAME || !PASSWORD || !SESSION_SECRET) {
     return res.status(500).json({ error: "تنظیمات امنیتی سرور کامل نیست." });

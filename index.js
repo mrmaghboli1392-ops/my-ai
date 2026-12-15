@@ -7,7 +7,7 @@ const { Pool } = require("pg");
 const app = express();
 
 app.use(cors());
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
@@ -81,7 +81,7 @@ function requireLogin(req, res, next) {
 }
 
 function validId(value) {
-  return typeof value === "string" && /^\\d+$/.test(value) &&
+  return typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) > 0 && Number.isSafeInteger(Number(value));
 }
 
@@ -302,16 +302,25 @@ app.delete("/conversations/:id", requireLogin, async (req, res) => {
 // گفت‌وگو با هوش مصنوعی؛ حافظه فقط متعلق به همان گفتگو است
 app.post("/chat", requireLogin, async (req, res) => {
   try {
-    const message = req.body?.message;
+    let message = req.body?.message;
     const conversationId = req.body?.conversationId;
+    const image = req.body?.image || null;
 
-    if (
-      typeof message !== "string" ||
-      !message.trim() ||
-      message.length > 4000
-    ) {
-      return res.status(400).json({ error: "پیام معتبر نیست یا بیش از حد طولانی است." });
+    if (typeof message !== "string") {
+      return res.status(400).json({ error: "متن پیام معتبر نیست." });
     }
+
+    message = message.trim();
+    if (message.length > 4000) {
+      return res.status(400).json({ error: "پیام بیش از حد طولانی است." });
+    }
+
+    if (!message && !image) {
+      return res.status(400).json({ error: "یک پیام یا عکس ارسال کن." });
+    }
+
+    if (!message && image) message = "لطفاً این تصویر را بررسی و توضیح بده.";
+
     if (!validId(String(conversationId || ""))) {
       return res.status(400).json({ error: "ابتدا یک گفتگو انتخاب کن." });
     }
@@ -320,6 +329,26 @@ app.post("/chat", requireLogin, async (req, res) => {
     }
     if (!db) {
       return res.status(503).json({ error: "حافظهٔ DOC هنوز به دیتابیس وصل نشده است." });
+    }
+
+    let imageDataUrl = null;
+    let imageName = "";
+    if (image) {
+      if (
+        typeof image.dataUrl !== "string" ||
+        typeof image.name !== "string" ||
+        image.dataUrl.length > 8 * 1024 * 1024
+      ) {
+        return res.status(413).json({ error: "حجم عکس زیاد است؛ لطفاً عکسی کوچک‌تر از ۶ مگابایت انتخاب کن." });
+      }
+
+      const match = image.dataUrl.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) {
+        return res.status(400).json({ error: "فرمت عکس پشتیبانی نمی‌شود. JPG، PNG، WEBP یا GIF انتخاب کن." });
+      }
+
+      imageDataUrl = image.dataUrl;
+      imageName = image.name.replace(/[\r\n]/g, "").slice(0, 120);
     }
 
     const conversationResult = await db.query(
@@ -334,17 +363,24 @@ app.post("/chat", requireLogin, async (req, res) => {
       "SELECT role, content FROM doc_messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 20",
       [conversationId]
     );
-    const history = historyResult.rows.reverse();
+    const history = historyResult.rows.reverse().map((row) => ({
+      role: row.role,
+      content: row.content
+    }));
+
+    const savedUserMessage = image
+      ? \`\${message}\n[تصویری با نام \${imageName || "بدون نام"} ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست.]\`
+      : message;
 
     await db.query(
       "INSERT INTO doc_messages (conversation_id, role, content) VALUES ($1, $2, $3)",
-      [conversationId, "user", message.trim()]
+      [conversationId, "user", savedUserMessage]
     );
 
     let title = conversationResult.rows[0].title;
     if (title === "گفتگوی جدید") {
-      title = message.trim().replace(/\\s+/g, " ").slice(0, 38);
-      if (message.trim().length > 38) title += "…";
+      title = message.replace(/\s+/g, " ").slice(0, 38);
+      if (message.length > 38) title += "…";
       await db.query(
         "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",
         [title, conversationId]
@@ -356,33 +392,44 @@ app.post("/chat", requireLogin, async (req, res) => {
       );
     }
 
+    const currentMessage = imageDataUrl
+      ? {
+          role: "user",
+          content: [
+            { type: "text", text: message },
+            { type: "image_url", image_url: { url: imageDataUrl } }
+          ]
+        }
+      : { role: "user", content: message };
+
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
       {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${GROQ_API_KEY}`,
+          "Authorization": \`Bearer \${GROQ_API_KEY}\`,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "openai/gpt-oss-120b",
+          model: imageDataUrl ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b",
           messages: [
             {
               role: "system",
-              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. فقط از پیام‌های همین گفتگوی فعلی برای حفظ پیوستگی استفاده کن و اطلاعات گفتگوهای دیگر را فرض نکن."
+              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. فقط از پیام‌های همین گفتگوی فعلی برای حفظ پیوستگی استفاده کن. اگر در تاریخچه نوشته شده تصویری قبلاً ارسال شده اما خود تصویر ذخیره نشده، وانمود نکن که اکنون آن تصویر را می‌بینی؛ فقط بر اساس توضیحات متنی موجود پاسخ بده."
             },
             ...history,
-            { role: "user", content: message.trim() }
+            currentMessage
           ],
-          temperature: 0.7
+          temperature: 0.7,
+          max_completion_tokens: 2048
         })
       }
     );
 
     const data = await response.json();
     if (!response.ok) {
-      console.error("Groq API error:", response.status);
-      return res.status(502).json({ error: "ارتباط با هوش مصنوعی با خطا روبه‌رو شد." });
+      console.error("Groq API error:", response.status, data?.error?.message || "");
+      return res.status(502).json({ error: "ارتباط با هوش مصنوعی با خطا روبه‌رو شد. اگر عکس فرستادی، ممکن است محدودیت مدل یا حجم عکس باشد." });
     }
 
     const reply = data.choices?.[0]?.message?.content;

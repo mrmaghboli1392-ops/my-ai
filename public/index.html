@@ -237,7 +237,17 @@ document.getElementById("themeButton").addEventListener("click",()=>{
   try{localStorage.setItem("doc_theme",light?"light":"dark")}catch{}
 });
 try{if(localStorage.getItem("doc_theme")==="light"){document.body.classList.add("light");document.getElementById("themeButton").textContent="☀️"}}catch{}
-async function initializeLogin(){try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}catch{}showLogin()}
+async function initializeLogin(){
+  try{
+    const response=await fetch("/me",{credentials:"same-origin"});
+    if(response.ok){
+      showChat();
+      await loadWorkspace();
+      return;
+    }
+  }catch(error){}
+  showLogin();
+}
 initializeLogin();
 </script>
 </body>

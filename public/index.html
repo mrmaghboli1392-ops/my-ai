@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOC AI</title>
+  <style>
+    body {
+      margin: 0;
+      background: #10131c;
+      color: white;
+      font-family: Tahoma, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 20px;
+      text-align: center;
+      background: #191f2e;
+      font-size: 24px;
+    }
+    #messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .message {
+      background: #252d40;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 12px;
+    }
+    form {
+      display: flex;
+      padding: 15px;
+      gap: 10px;
+    }
+    input {
+      flex: 1;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+    }
+    button {
+      background: #3978ff;
+      color: white;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>DOC AI</header>
+  <div id="messages">
+    <div class="message">سلام! من DOC هستم. چطور می‌توانم کمکت کنم؟</div>
+  </div>
+  <form id="chatForm">
+    <input id="message" placeholder="پیامت را بنویس..." required>
+    <button>ارسال</button>
+  </form>
+  <script>
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("message");
+    const messages = document.getElementById("messages");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+
+      messages.innerHTML += `<div class="message">شما: ${message}</div>`;
+      input.value = "";
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({message})
+        });
+        const data = await response.json();
+        messages.innerHTML += `<div class="message">DOC: ${data.reply}</div>`;
+      } catch {
+        messages.innerHTML += `<div class="message">خطا در اتصال به سرور</div>`;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -448,7 +448,7 @@ app.post("/chat", requireLogin, async (req, res) => {
                 },
                 {
                   role: "user",
-                  content: "پیام کاربر: " + message.slice(0, 2500) + "\\nپاسخ DOC: " + reply.slice(0, 1500)
+                  content: "پیام کاربر: " + message.slice(0, 2500) + "\nپاسخ DOC: " + reply.slice(0, 1500)
                 }
               ],
               temperature: 0.2,
@@ -460,7 +460,7 @@ app.post("/chat", requireLogin, async (req, res) => {
         const generatedTitle = titleData.choices?.[0]?.message?.content
           ?.trim()
           .replace(/^["'«»]+|["'«»]+$/g, "")
-          .replace(/[\\r\\n]+/g, " ")
+          .replace(/[\r\n]+/g, " ")
           .slice(0, 60);
         if (titleResponse.ok && generatedTitle) title = generatedTitle;
       } catch (titleError) {
@@ -468,7 +468,7 @@ app.post("/chat", requireLogin, async (req, res) => {
       }
 
       if (title === "گفتگوی جدید") {
-        title = message.replace(/\\s+/g, " ").slice(0, 38) || "گفتگوی جدید";
+        title = message.replace(/\s+/g, " ").slice(0, 38) || "گفتگوی جدید";
       }
       await db.query(
         "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",

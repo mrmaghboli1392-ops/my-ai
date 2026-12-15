@@ -2,105 +2,425 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DOC AI - دستیار شخصی</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Tahoma, Arial, sans-serif;
-      background: #10131c;
-      color: #fff;
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 18px;
-    }
-    .panel {
-      width: 100%;
-      max-width: 650px;
-      background: #1b2030;
-      border: 1px solid #30394c;
-      border-radius: 18px;
-      padding: 25px;
-      box-shadow: 0 15px 50px #0005;
-    }
-    h1 { text-align: center; color: #79aaff; }
-    input, button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      border-radius: 10px;
-      font-size: 15px;
-    }
-    input {
-      background: #101522;
-      border: 1px solid #39445b;
-      color: white;
-    }
-    button {
-      border: 0;
-      background: #3978df;
-      color: white;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    button:hover { background: #2863c4; }
-    #chatPanel { display: none; }
-    #messages {
-      height: 350px;
-      overflow-y: auto;
-      background: #101522;
-      padding: 12px;
-      border-radius: 12px;
-      margin: 15px 0;
-    }
-    .message {
-      padding: 12px;
-      margin: 8px 0;
-      border-radius: 10px;
-      line-height: 1.8;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-    .user { background: #294d80; }
-    .bot { background: #30394b; }
-    .error { color: #ff8585; text-align: center; }
-    .logout { background: #873e4a; }
-    .sendRow {
-      display: flex;
-      gap: 8px;
-    }
-    .sendRow input { flex: 1; min-width: 0; }
-    .sendRow button { width: 100px; }
-    .small { text-align: center; color: #9daac0; font-size: 12px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOC AI 🤖</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #0b1020;
+  --panel: #151d32;
+  --panel2: #1d2942;
+  --text: #f5f7ff;
+  --muted: #9eacc7;
+  --border: #2b3a59;
+  --blue: #438cff;
+  --purple: #925bff;
+  --user: #2857a1;
+}
+
+body.light {
+  --bg: #edf2ff;
+  --panel: #ffffff;
+  --panel2: #f1f4ff;
+  --text: #17213a;
+  --muted: #68748e;
+  --border: #dce3f2;
+  --blue: #286de0;
+  --purple: #8050dc;
+  --user: #dce8ff;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Tahoma, Arial, sans-serif;
+  background:
+    radial-gradient(circle at 15% 10%, #5733a522, transparent 30%),
+    radial-gradient(circle at 90% 90%, #287bff22, transparent 35%),
+    var(--bg);
+  color: var(--text);
+  transition: background .3s, color .3s;
+}
+
+button, input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.container {
+  width: min(950px, 100%);
+  min-height: 100vh;
+  margin: auto;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 20px 70px #0003;
+  overflow: hidden;
+}
+
+.header {
+  padding: 22px;
+  background: linear-gradient(120deg, #285dc8, #7041c8, #914ee5);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  font-size: 29px;
+  background: #ffffff25;
+  border: 1px solid #ffffff50;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.header p {
+  margin: 6px 0 0;
+  color: #e6eaff;
+  font-size: 12px;
+}
+
+.header-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.icon-btn {
+  border: 1px solid #ffffff55;
+  background: #ffffff20;
+  color: white;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 17px;
+}
+
+.content {
+  padding: 22px;
+}
+
+#loginPanel {
+  max-width: 470px;
+  margin: auto;
+  padding: 30px 24px;
+  text-align: center;
+}
+
+.login-logo {
+  font-size: 65px;
+  animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+h2 {
+  margin: 10px 0;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 2;
+}
+
+input {
+  width: 100%;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  outline: none;
+  font-size: 14px;
+}
+
+input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px #438cff22;
+}
+
+.login-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.primary-btn {
+  border: 0;
+  padding: 14px;
+  border-radius: 12px;
+  color: white;
+  font-size: 15px;
+  font-weight: bold;
+  background: linear-gradient(120deg, var(--blue), var(--purple));
+  transition: transform .2s, opacity .2s;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+  opacity: .92;
+}
+
+.error {
+  color: #ff7777;
+  font-size: 13px;
+  min-height: 20px;
+}
+
+#chatPanel {
+  display: none;
+}
+
+.welcome {
+  text-align: center;
+  padding: 12px 0 18px;
+}
+
+.welcome h2 {
+  font-size: 22px;
+}
+
+.welcome p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #40d99b;
+  background: #27c98b15;
+  padding: 8px 13px;
+  border-radius: 30px;
+  font-size: 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #40d99b;
+  box-shadow: 0 0 10px #40d99b;
+}
+
+.chat-area {
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  height: 390px;
+  padding: 15px;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+}
+
+.message {
+  max-width: 85%;
+  padding: 12px 14px;
+  margin: 12px 0;
+  border-radius: 15px;
+  line-height: 1.9;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: appear .25s ease;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.message.user {
+  margin-right: auto;
+  background: var(--user);
+  color: white;
+  border-bottom-right-radius: 4px;
+}
+
+.message.bot {
+  margin-left: auto;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.message-time {
+  display: block;
+  font-size: 10px;
+  opacity: .65;
+  margin-top: 5px;
+  text-align: left;
+}
+
+.chat-form {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.chat-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.send-btn {
+  min-width: 95px;
+}
+
+.actions {
+  display: flex;
+  gap: 9px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.secondary-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--panel2);
+}
+
+.logout {
+  color: #ff8a9b;
+}
+
+.typing {
+  display: flex;
+  gap: 5px;
+  padding: 10px;
+}
+
+.typing span {
+  width: 7px;
+  height: 7px;
+  background: var(--blue);
+  border-radius: 50%;
+  animation: bounce .7s infinite alternate;
+}
+
+.typing span:nth-child(2) { animation-delay: .2s; }
+.typing span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes bounce {
+  to { transform: translateY(-6px); opacity: .4; }
+}
+
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 17px;
+}
+
+@media(max-width: 600px) {
+  .container { padding: 8px; }
+  .header { padding: 15px; }
+  .content { padding: 13px; }
+  .chat-area { height: 55vh; }
+  .message { max-width: 94%; }
+  .header h1 { font-size: 20px; }
+}
+</style>
 </head>
+
 <body>
+<div class="container">
 
-  <section class="panel" id="loginPanel">
+<section class="panel" id="loginPanel">
+  <div class="content">
+    <div class="login-logo">🤖</div>
     <h1>DOC AI</h1>
-    <p class="small">دستیار هوش مصنوعی شخصی تو</p>
-    <form id="loginForm">
-      <input id="username" placeholder="نام کاربری" required autocomplete="username">
-      <input id="password" type="password" placeholder="رمز عبور" required autocomplete="current-password">
-      <button type="submit">ورود به DOC</button>
-    </form>
-    <p id="loginError" class="error"></p>
-  </section>
+    <h2>سلام، خوش آمدی! 👋</h2>
+    <p class="subtitle">✨ دستیار هوش مصنوعی شخصی تو ✨<br>برای ورود اطلاعات حساب خودت را وارد کن.</p>
 
-  <section class="panel" id="chatPanel">
-    <h1>سلام! من DOC هستم</h1>
-    <p class="small">دستیار شخصی تو آماده گفت‌وگو است.</p>
-    <div id="messages" aria-live="polite"></div>
-    <form id="chatForm" class="sendRow">
-      <input id="messageInput" placeholder="پیامت را بنویس..." required maxlength="4000">
-      <button type="submit">ارسال</button>
+    <form class="login-form" id="loginForm">
+      <input id="username" placeholder="👤 نام کاربری" required autocomplete="username">
+      <input id="password" type="password" placeholder="🔐 رمز عبور" required autocomplete="current-password">
+      <button class="primary-btn" type="submit">🚀 ورود به DOC</button>
     </form>
-    <button class="logout" id="logoutButton">خروج از حساب</button>
-  </section>
+
+    <p class="error" id="loginError"></p>
+    <p class="footer">🔒 فضای شخصی و خصوصی DOC</p>
+  </div>
+</section>
+
+<section class="panel" id="chatPanel">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">🤖</div>
+      <div>
+        <h1>DOC AI</h1>
+        <p>✨ دستیار هوشمند شخصی تو</p>
+      </div>
+    </div>
+
+    <div class="header-buttons">
+      <button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="welcome">
+      <h2>سلام! من DOC هستم 💙</h2>
+      <p>هر سؤالی داری بپرس؛ من آماده‌ام! 🧠</p>
+      <span class="status"><span class="dot"></span> آماده گفت‌وگو 🚀</span>
+    </div>
+
+    <div class="chat-area" id="messages" aria-live="polite"></div>
+
+    <form class="chat-form" id="chatForm">
+      <input id="messageInput" placeholder="💬 پیامت را بنویس..." required maxlength="4000" autocomplete="off">
+      <button class="primary-btn send-btn" type="submit">ارسال 🚀</button>
+    </form>
+
+    <div class="actions">
+      <button class="secondary-btn" id="clearButton">🗑️ پاک کردن گفتگو</button>
+      <button class="secondary-btn logout" id="logoutButton">🚪 خروج از حساب</button>
+    </div>
+  </div>
+
+  <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
+</section>
+
+</div>
 
 <script>
 const loginPanel = document.getElementById("loginPanel");
@@ -108,9 +428,12 @@ const chatPanel = document.getElementById("chatPanel");
 const loginError = document.getElementById("loginError");
 const messages = document.getElementById("messages");
 
+const HISTORY_KEY = "doc_chat_history";
+
 function showChat() {
   loginPanel.style.display = "none";
   chatPanel.style.display = "block";
+  loadHistory();
 }
 
 function showLogin() {
@@ -118,12 +441,73 @@ function showLogin() {
   loginPanel.style.display = "block";
 }
 
-function addMessage(text, type) {
+function getTime() {
+  return new Date().toLocaleTimeString("fa-IR", {
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+function saveHistory() {
+  const history = [];
+
+  messages.querySelectorAll(".message").forEach(item => {
+    history.push({
+      text: item.querySelector(".message-text").textContent,
+      type: item.classList.contains("user") ? "user" : "bot",
+      time: item.querySelector(".message-time").textContent
+    });
+  });
+
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // اگر فضای ذخیره‌سازی در دسترس نبود، چت همچنان کار می‌کند.
+  }
+}
+
+function addMessage(text, type, time = getTime(), save = true) {
   const item = document.createElement("div");
   item.className = "message " + type;
-  item.textContent = text;
+
+  const content = document.createElement("div");
+  content.className = "message-text";
+  content.textContent = text;
+
+  const timestamp = document.createElement("span");
+  timestamp.className = "message-time";
+  timestamp.textContent = time;
+
+  item.append(content, timestamp);
   messages.appendChild(item);
   messages.scrollTop = messages.scrollHeight;
+
+  if (save) saveHistory();
+}
+
+function loadHistory() {
+  messages.replaceChildren();
+
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
+    if (Array.isArray(history)) {
+      history.slice(-100).forEach(item => {
+        if (
+          typeof item.text === "string" &&
+          ["user", "bot"].includes(item.type)
+        ) {
+          addMessage(item.text, item.type, item.time || "", false);
+        }
+      });
+    }
+  } catch {
+    localStorage.removeItem(HISTORY_KEY);
+  }
+
+  if (!messages.children.length) {
+    addMessage("سلام! 👋 من DOC هستم. چه کاری می‌توانم برایت انجام دهم؟ 💙", "bot");
+  }
 }
 
 async function checkLogin() {
@@ -139,7 +523,7 @@ async function checkLogin() {
   }
 }
 
-document.getElementById("loginForm").addEventListener("submit", async (event) => {
+document.getElementById("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
   loginError.textContent = "";
 
@@ -157,18 +541,18 @@ document.getElementById("loginForm").addEventListener("submit", async (event) =>
     const data = await response.json();
 
     if (!response.ok) {
-      loginError.textContent = data.error || "ورود ناموفق بود.";
+      loginError.textContent = data.error || "ورود ناموفق بود. ❌";
       return;
     }
 
     document.getElementById("password").value = "";
     showChat();
   } catch {
-    loginError.textContent = "ارتباط با سرور برقرار نشد.";
+    loginError.textContent = "ارتباط با سرور برقرار نشد. 📡";
   }
 });
 
-document.getElementById("chatForm").addEventListener("submit", async (event) => {
+document.getElementById("chatForm").addEventListener("submit", async event => {
   event.preventDefault();
 
   const input = document.getElementById("messageInput");
@@ -177,11 +561,20 @@ document.getElementById("chatForm").addEventListener("submit", async (event) => 
   if (!message) return;
 
   input.value = "";
-  addMessage("تو: " + message, "user");
+  addMessage(message, "user");
 
   const loading = document.createElement("div");
   loading.className = "message bot";
-  loading.textContent = "DOC در حال فکر کردن است...";
+  loading.textContent = "DOC در حال فکر کردن است";
+
+  const animation = document.createElement("div");
+  animation.className = "typing";
+
+  for (let i = 0; i < 3; i++) {
+    animation.appendChild(document.createElement("span"));
+  }
+
+  loading.appendChild(animation);
   messages.appendChild(loading);
   messages.scrollTop = messages.scrollHeight;
 
@@ -198,33 +591,63 @@ document.getElementById("chatForm").addEventListener("submit", async (event) => 
 
     if (response.status === 401) {
       showLogin();
-      loginError.textContent = "لطفاً دوباره وارد شو.";
+      loginError.textContent = "نشست شما پایان یافته؛ دوباره وارد شو.";
       return;
     }
 
     if (!response.ok) {
-      addMessage(data.error || "خطا در دریافت پاسخ", "bot");
+      addMessage(data.error || "خطا در دریافت پاسخ ❌", "bot");
       return;
     }
 
-    addMessage("DOC: " + data.reply, "bot");
+    addMessage(data.reply || "پاسخی دریافت نشد.", "bot");
+
   } catch {
-    loading.textContent = "ارتباط با سرور قطع شد.";
+    loading.remove();
+    addMessage("ارتباط با سرور قطع شد. دوباره تلاش کن. 📡", "bot");
   }
 });
 
 document.getElementById("logoutButton").addEventListener("click", async () => {
-  await fetch("/logout", {
-    method: "POST",
-    credentials: "same-origin"
-  });
+  try {
+    await fetch("/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+  } finally {
+    showLogin();
+  }
+});
+
+document.getElementById("clearButton").addEventListener("click", () => {
+  if (!confirm("آیا می‌خواهی تاریخچه گفتگو را پاک کنی؟ 🗑️")) return;
 
   messages.replaceChildren();
-  showLogin();
+  localStorage.removeItem(HISTORY_KEY);
+  addMessage("گفتگوی تازه شروع شد! 👋", "bot");
 });
+
+document.getElementById("themeButton").addEventListener("click", () => {
+  document.body.classList.toggle("light");
+
+  const light = document.body.classList.contains("light");
+
+  document.getElementById("themeButton").textContent =
+    light ? "☀️" : "🌙";
+
+  try {
+    localStorage.setItem("doc_theme", light ? "light" : "dark");
+  } catch {}
+});
+
+try {
+  if (localStorage.getItem("doc_theme") === "light") {
+    document.body.classList.add("light");
+    document.getElementById("themeButton").textContent = "☀️";
+  }
+} catch {}
 
 checkLogin();
 </script>
-
 </body>
 </html>

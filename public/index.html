@@ -85,6 +85,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
       <div class="sidebar-bottom">
         <button class="secondary-btn" id="renameButton">✏️ تغییر نام</button>
         <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
+        <button class="secondary-btn" id="rubikaTestButton">🔗 آزمایش اتصال روبیکا</button>
+        <div id="rubikaTestResult" style="font-size:11px;line-height:1.8;color:var(--muted);text-align:center" aria-live="polite"></div>
         <button class="secondary-btn logout" id="logoutButton">🚪 خروج</button>
       </div>
     </aside>
@@ -227,6 +229,17 @@ document.getElementById("chatForm").addEventListener("submit",async e=>{
     loading.remove();addMessage(data.reply||"پاسخی دریافت نشد.","bot");await refreshConversations();
     const c=conversations.find(x=>String(x.id)===String(activeConversationId));document.getElementById("activeTitle").textContent=c?.title||data.title||"گفتگو";
   }catch(err){loading.remove();addMessage(err.message||"ارتباط با سرور قطع شد. 📡","bot")}
+});
+document.getElementById("rubikaTestButton").addEventListener("click",async()=>{
+  const button=document.getElementById("rubikaTestButton");
+  const result=document.getElementById("rubikaTestResult");
+  button.disabled=true;button.textContent="⏳ در حال بررسی...";result.textContent="در حال اتصال امن به روبیکا...";
+  try{
+    const data=await api("/rubika/test");
+    const bot=data.bot||{};
+    result.textContent="✅ اتصال برقرار شد!"+(bot.title?" نام ربات: "+bot.title:"")+(bot.username?" (@"+bot.username+")":"");
+  }catch(error){result.textContent="❌ "+(error.message||"آزمایش اتصال ناموفق بود.")}
+  finally{button.disabled=false;button.textContent="🔗 آزمایش اتصال روبیکا"}
 });
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}

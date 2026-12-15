@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -6,391 +5,239 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOC AI 🤖</title>
 <style>
-* { box-sizing: border-box; }
-:root {
-  --bg:#0b1020; --panel:#151d32; --panel2:#1d2942;
-  --text:#f5f7ff; --muted:#9eacc7; --border:#2b3a59;
-  --blue:#438cff; --purple:#925bff; --user:#2857a1;
-}
-body.light {
-  --bg:#edf2ff; --panel:#fff; --panel2:#f1f4ff;
-  --text:#17213a; --muted:#68748e; --border:#dce3f2;
-  --blue:#286de0; --purple:#8050dc; --user:#dce8ff;
-}
-body {
-  margin:0; min-height:100vh; font-family:Tahoma,Arial,sans-serif;
-  background:radial-gradient(circle at 15% 10%,#5733a522,transparent 30%),
-  radial-gradient(circle at 90% 90%,#287bff22,transparent 35%),var(--bg);
-  color:var(--text); transition:background .3s,color .3s;
-}
-button,input { font-family:inherit; }
-button { cursor:pointer; }
-.container {
-  width:min(950px,100%); min-height:100vh; margin:auto; padding:18px;
-  display:flex; align-items:center; justify-content:center;
-}
-.panel {
-  width:100%; background:var(--panel); border:1px solid var(--border);
-  border-radius:22px; box-shadow:0 20px 70px #0003; overflow:hidden;
-}
-.header {
-  padding:22px; background:linear-gradient(120deg,#285dc8,#7041c8,#914ee5);
-  display:flex; justify-content:space-between; align-items:center; gap:12px;
-}
-.brand { display:flex; align-items:center; gap:12px; }
-.logo {
-  width:52px; height:52px; border-radius:17px; display:grid;
-  place-items:center; font-size:29px; background:#ffffff25;
-  border:1px solid #ffffff50;
-}
-.header h1 { margin:0; font-size:25px; }
-.header p { margin:6px 0 0; color:#e6eaff; font-size:12px; }
-.header-buttons { display:flex; gap:8px; }
-.icon-btn {
-  border:1px solid #ffffff55; background:#ffffff20; color:white;
-  border-radius:12px; padding:10px 12px; font-size:17px;
-}
-.content { padding:22px; }
-#loginPanel {
-  max-width:470px; margin:auto; padding:30px 24px; text-align:center;
-}
-.login-logo { font-size:65px; animation:float 3s ease-in-out infinite; }
-@keyframes float {
-  0%,100% { transform:translateY(0); }
-  50% { transform:translateY(-9px); }
-}
-h2 { margin:10px 0; }
-.subtitle { color:var(--muted); font-size:13px; line-height:2; }
-input {
-  width:100%; padding:15px; border-radius:12px;
-  border:1px solid var(--border); background:var(--panel2);
-  color:var(--text); outline:none; font-size:14px;
-}
-input:focus { border-color:var(--blue); box-shadow:0 0 0 3px #438cff22; }
-.login-form { display:grid; gap:12px; margin-top:25px; }
-.primary-btn {
-  border:0; padding:14px; border-radius:12px; color:white;
-  font-size:15px; font-weight:bold;
-  background:linear-gradient(120deg,var(--blue),var(--purple));
-  transition:transform .2s,opacity .2s;
-}
-.primary-btn:hover { transform:translateY(-2px); opacity:.92; }
-.error { color:#ff7777; font-size:13px; min-height:20px; }
-#chatPanel { display:none; }
-.welcome { text-align:center; padding:12px 0 18px; }
-.welcome h2 { font-size:22px; }
-.welcome p { color:var(--muted); font-size:13px; }
-.status {
-  display:inline-flex; align-items:center; gap:7px; color:#40d99b;
-  background:#27c98b15; padding:8px 13px; border-radius:30px;
-  font-size:12px;
-}
-.dot {
-  width:8px; height:8px; border-radius:50%; background:#40d99b;
-  box-shadow:0 0 10px #40d99b;
-}
-.chat-area {
-  background:var(--panel2); border:1px solid var(--border);
-  border-radius:16px; height:390px; padding:15px;
-  overflow-y:auto; scroll-behavior:smooth;
-}
-.message {
-  max-width:85%; padding:12px 14px; margin:12px 0;
-  border-radius:15px; line-height:1.9; font-size:14px;
-  white-space:pre-wrap; overflow-wrap:anywhere;
-  animation:appear .25s ease;
-}
-@keyframes appear {
-  from { opacity:0; transform:translateY(8px); }
-  to { opacity:1; transform:translateY(0); }
-}
-.message.user {
-  margin-right:auto; background:var(--user); color:white;
-  border-bottom-right-radius:4px;
-}
-.message.bot {
-  margin-left:auto; background:var(--panel);
-  border:1px solid var(--border); border-bottom-left-radius:4px;
-}
-.message-time {
-  display:block; font-size:10px; opacity:.65;
-  margin-top:5px; text-align:left;
-}
-.chat-form { display:flex; gap:10px; margin-top:15px; }
-.chat-form input { flex:1; min-width:0; }
-.send-btn { min-width:95px; }
-.actions { display:flex; gap:9px; margin-top:14px; flex-wrap:wrap; }
-.secondary-btn {
-  flex:1; min-width:120px; padding:11px; border-radius:11px;
-  border:1px solid var(--border); color:var(--text);
-  background:var(--panel2);
-}
-.logout { color:#ff8a9b; }
-.typing { display:flex; gap:5px; padding:10px; }
-.typing span {
-  width:7px; height:7px; background:var(--blue);
-  border-radius:50%; animation:bounce .7s infinite alternate;
-}
-.typing span:nth-child(2) { animation-delay:.2s; }
-.typing span:nth-child(3) { animation-delay:.4s; }
-@keyframes bounce {
-  to { transform:translateY(-6px); opacity:.4; }
-}
-.footer { text-align:center; color:var(--muted); font-size:11px; padding:17px; }
-@media(max-width:600px) {
-  .container { padding:8px; }
-  .header { padding:15px; }
-  .content { padding:13px; }
-  .chat-area { height:55vh; }
-  .message { max-width:94%; }
-  .header h1 { font-size:20px; }
-}
+*{box-sizing:border-box}
+:root{--bg:#0b1020;--panel:#151d32;--panel2:#1d2942;--text:#f5f7ff;--muted:#9eacc7;--border:#2b3a59;--blue:#438cff;--purple:#925bff;--user:#2857a1}
+body.light{--bg:#edf2ff;--panel:#fff;--panel2:#f1f4ff;--text:#17213a;--muted:#68748e;--border:#dce3f2;--blue:#286de0;--purple:#8050dc;--user:#dce8ff}
+body{margin:0;min-height:100vh;font-family:Tahoma,Arial,sans-serif;background:radial-gradient(circle at 15% 10%,#5733a522,transparent 30%),radial-gradient(circle at 90% 90%,#287bff22,transparent 35%),var(--bg);color:var(--text);transition:background .3s,color .3s}
+button,input{font-family:inherit}button{cursor:pointer}
+.container{width:min(1200px,100%);min-height:100vh;margin:auto;padding:16px;display:flex;align-items:center;justify-content:center}
+.panel{width:100%;min-height: min(850px, calc(100vh - 32px));background:var(--panel);border:1px solid var(--border);border-radius:22px;box-shadow:0 20px 70px #0003;overflow:hidden}
+.header{padding:18px 22px;background:linear-gradient(120deg,#285dc8,#7041c8,#914ee5);display:flex;justify-content:space-between;align-items:center;gap:12px;color:white}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:27px;background:#ffffff25;border:1px solid #ffffff50}
+.header h1{margin:0;font-size:23px}.header p{margin:5px 0 0;color:#e6eaff;font-size:12px}.header-buttons{display:flex;gap:8px}
+.icon-btn{border:1px solid #ffffff55;background:#ffffff20;color:white;border-radius:12px;padding:10px 12px;font-size:17px}
+#loginPanel{max-width:470px;min-height:auto;margin:auto;padding:28px 24px;text-align:center}
+.login-logo{font-size:65px;animation:float 3s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+h2{margin:10px 0}.subtitle{color:var(--muted);font-size:13px;line-height:2}
+input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);outline:none;font-size:14px}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
+.login-form{display:grid;gap:12px;margin-top:25px}.primary-btn{border:0;padding:13px;border-radius:12px;color:white;font-size:14px;font-weight:bold;background:linear-gradient(120deg,var(--blue),var(--purple));transition:transform .2s,opacity .2s}
+.primary-btn:hover{transform:translateY(-2px);opacity:.92}.error{color:#ff7777;font-size:13px;min-height:20px}
+.workspace{display:grid;grid-template-columns:255px minmax(0,1fr);min-height:700px}
+.sidebar{background:var(--panel2);border-left:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px}
+.new-chat{width:100%;display:flex;justify-content:center;gap:8px;align-items:center}
+.side-title{font-size:12px;color:var(--muted);padding:5px 4px}
+.conversation-list{display:flex;flex-direction:column;gap:7px;overflow:auto;max-height:520px}
+.conversation{display:flex;align-items:center;gap:5px;padding:7px;border:1px solid transparent;border-radius:11px}
+.conversation.active{background:var(--panel);border-color:var(--border)}
+.select-chat{flex:1;min-width:0;text-align:right;border:0;background:transparent;color:var(--text);padding:7px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.small-action{border:0;background:transparent;color:var(--muted);padding:6px;border-radius:7px;font-size:13px}
+.small-action:hover{background:var(--panel);color:var(--text)}
+.sidebar-bottom{margin-top:auto;display:grid;gap:8px}
+.secondary-btn{padding:10px;border-radius:11px;border:1px solid var(--border);color:var(--text);background:var(--panel);font-size:12px}
+.logout{color:#ff8a9b}
+.chat-main{padding:18px;display:flex;flex-direction:column;min-width:0}
+.welcome{text-align:center;padding:5px 0 14px}.welcome h2{font-size:21px}.welcome p{color:var(--muted);font-size:12px;margin:6px}
+.status{display:inline-flex;align-items:center;gap:7px;color:#40d99b;background:#27c98b15;padding:7px 12px;border-radius:30px;font-size:11px}
+.dot{width:8px;height:8px;border-radius:50%;background:#40d99b;box-shadow:0 0 10px #40d99b}
+.active-title{font-size:12px;color:var(--muted);padding:0 3px 9px}
+.chat-area{background:var(--panel2);border:1px solid var(--border);border-radius:16px;flex:1;min-height:350px;height:calc(100vh - 330px);max-height:570px;padding:15px;overflow-y:auto;scroll-behavior:smooth}
+.message{max-width:86%;padding:12px 14px;margin:12px 0;border-radius:15px;line-height:1.9;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;animation:appear .25s ease}
+@keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.message.user{margin-right:auto;background:var(--user);color:white;border-bottom-right-radius:4px}.message.bot{margin-left:auto;background:var(--panel);border:1px solid var(--border);border-bottom-left-radius:4px}
+.message-time{display:block;font-size:10px;opacity:.65;margin-top:5px;text-align:left}
+.message-image{display:block;max-width:min(280px,100%);max-height:240px;object-fit:contain;border-radius:10px;margin-bottom:8px}
+.image-note{font-size:11px;opacity:.8;margin-bottom:5px}
+.composer{margin-top:12px}.preview-wrap{display:none;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border:1px solid var(--border);background:var(--panel2);border-radius:12px}
+.preview-wrap img{width:55px;height:55px;object-fit:cover;border-radius:8px}.preview-name{font-size:11px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.remove-image{border:0;background:transparent;color:#ff8a9b;font-size:18px;padding:6px}
+.chat-form{display:flex;gap:8px;align-items:center}.chat-form input{flex:1;min-width:0}
+.attach-btn{height:46px;min-width:46px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--text);font-size:20px}
+.send-btn{min-width:88px;height:46px}.hint{font-size:10px;color:var(--muted);margin:7px 3px 0}
+.footer{text-align:center;color:var(--muted);font-size:10px;padding:13px}
+.typing{display:flex;gap:5px;padding:8px}.typing span{width:7px;height:7px;background:var(--blue);border-radius:50%;animation:bounce .7s infinite alternate}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}@keyframes bounce{to{transform:translateY(-6px);opacity:.4}}
+@media(max-width:760px){.container{padding:6px}.panel{min-height:calc(100vh - 12px);border-radius:15px}.workspace{grid-template-columns:1fr;min-height:0}.sidebar{border-left:0;border-bottom:1px solid var(--border);padding:10px}.conversation-list{flex-direction:row;max-height:none;overflow-x:auto}.conversation{min-width:190px}.side-title{display:none}.sidebar-bottom{display:flex}.sidebar-bottom button{flex:1}.chat-main{padding:11px}.chat-area{height:48vh;min-height:300px}.message{max-width:95%}.header{padding:13px}.header h1{font-size:20px}}
 </style>
 </head>
 <body>
 <div class="container">
-
 <section class="panel" id="loginPanel">
-  <div class="content">
-    <div class="login-logo">🤖</div>
-    <h1>DOC AI</h1>
-    <h2>سلام، خوش آمدی! 👋</h2>
-    <p class="subtitle">✨ دستیار هوش مصنوعی شخصی تو ✨<br>برای ورود اطلاعات حساب خودت را وارد کن.</p>
-    <form class="login-form" id="loginForm">
-      <input id="username" placeholder="👤 نام کاربری" required autocomplete="username">
-      <input id="password" type="password" placeholder="🔐 رمز عبور" required autocomplete="current-password">
-      <button class="primary-btn" type="submit">🚀 ورود به DOC</button>
-    </form>
-    <p class="error" id="loginError"></p>
-    <p class="footer">🔒 فضای شخصی و خصوصی DOC</p>
-  </div>
+  <div class="login-logo">🤖</div><h1>DOC AI</h1><h2>سلام، خوش آمدی! 👋</h2>
+  <p class="subtitle">✨ دستیار هوش مصنوعی شخصی تو ✨<br>برای ورود اطلاعات حساب خودت را وارد کن.</p>
+  <form class="login-form" id="loginForm">
+    <input id="username" placeholder="👤 نام کاربری" required autocomplete="username">
+    <input id="password" type="password" placeholder="🔐 رمز عبور" required autocomplete="current-password">
+    <button class="primary-btn" type="submit">🚀 ورود به DOC</button>
+  </form>
+  <p class="error" id="loginError"></p><p class="footer">🔒 فضای شخصی و خصوصی DOC</p>
 </section>
 
-<section class="panel" id="chatPanel">
+<section class="panel" id="chatPanel" style="display:none">
   <header class="header">
-    <div class="brand">
-      <div class="logo">🤖</div>
-      <div>
-        <h1>DOC AI</h1>
-        <p>✨ دستیار هوشمند شخصی تو</p>
-      </div>
-    </div>
-    <div class="header-buttons">
-      <button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button>
-    </div>
+    <div class="brand"><div class="logo">🤖</div><div><h1>DOC AI</h1><p>✨ دستیار هوشمند شخصی تو</p></div></div>
+    <div class="header-buttons"><button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button></div>
   </header>
-
-  <div class="content">
-    <div class="welcome">
-      <h2>سلام! من DOC هستم 💙</h2>
-      <p>هر سؤالی داری بپرس؛ من آماده‌ام! 🧠</p>
-      <span class="status"><span class="dot"></span> آماده گفت‌وگو 🚀</span>
-    </div>
-    <div class="chat-area" id="messages" aria-live="polite"></div>
-    <form class="chat-form" id="chatForm">
-      <input id="messageInput" placeholder="💬 پیامت را بنویس..." required maxlength="4000" autocomplete="off">
-      <button class="primary-btn send-btn" type="submit">ارسال 🚀</button>
-    </form>
-    <div class="actions">
-      <button class="secondary-btn" id="clearButton">🗑️ پاک کردن گفتگو</button>
-      <button class="secondary-btn logout" id="logoutButton">🚪 خروج از حساب</button>
-    </div>
+  <div class="workspace">
+    <aside class="sidebar">
+      <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
+      <div class="side-title">گفتگوهای قبلی 💬</div>
+      <div class="conversation-list" id="conversationList"></div>
+      <div class="sidebar-bottom">
+        <button class="secondary-btn" id="renameButton">✏️ تغییر نام</button>
+        <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
+        <button class="secondary-btn logout" id="logoutButton">🚪 خروج</button>
+      </div>
+    </aside>
+    <main class="chat-main">
+      <div class="welcome"><h2>سلام! من DOC هستم 💙</h2><p>هر سؤالی داری بپرس؛ حتی می‌توانی عکس بفرستی! 📷</p><span class="status"><span class="dot"></span> آماده گفت‌وگو 🚀</span></div>
+      <div class="active-title" id="activeTitle">گفتگوی جدید</div>
+      <div class="chat-area" id="messages" aria-live="polite"></div>
+      <div class="composer">
+        <div class="preview-wrap" id="previewWrap"><img id="imagePreview" alt="پیش‌نمایش عکس"><span class="preview-name" id="previewName"></span><button class="remove-image" id="removeImageButton" title="حذف عکس">✕</button></div>
+        <form class="chat-form" id="chatForm">
+          <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <button type="button" class="attach-btn" id="attachButton" title="ارسال عکس">📎</button>
+          <input id="messageInput" placeholder="💬 پیامت را بنویس..." maxlength="4000" autocomplete="off">
+          <button class="primary-btn send-btn" type="submit">ارسال 🚀</button>
+        </form>
+        <div class="hint">📷 فرمت‌های JPG، PNG، WEBP و GIF · حداکثر حجم ۵ مگابایت · عکس پس از تحلیل ذخیره نمی‌شود.</div>
+      </div>
+    </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
 </section>
-
 </div>
 
 <script>
-const loginPanel = document.getElementById("loginPanel");
-const chatPanel = document.getElementById("chatPanel");
-const loginError = document.getElementById("loginError");
-const messages = document.getElementById("messages");
-const HISTORY_KEY = "doc_chat_history";
+const loginPanel=document.getElementById("loginPanel");
+const chatPanel=document.getElementById("chatPanel");
+const loginError=document.getElementById("loginError");
+const messages=document.getElementById("messages");
+const conversationList=document.getElementById("conversationList");
+let activeConversationId=null;
+let conversations=[];
+let selectedImage=null;
 
-function showChat() {
-  loginPanel.style.display = "none";
-  chatPanel.style.display = "block";
-  loadHistory();
+function getTime(){return new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}
+function showLogin(){chatPanel.style.display="none";loginPanel.style.display="block"}
+function showChat(){loginPanel.style.display="none";chatPanel.style.display="block"}
+function escapeMarker(text){
+  return text.replace(/\n\[تصویری با نام .*? ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست\.\]/s,"");
 }
-
-function showLogin() {
-  chatPanel.style.display = "none";
-  loginPanel.style.display = "block";
+function addMessage(text,type,time=getTime(),imageUrl=null){
+  const item=document.createElement("div");item.className="message "+type;
+  if(imageUrl){const img=document.createElement("img");img.className="message-image";img.src=imageUrl;img.alt="عکس ارسالی";item.appendChild(img)}
+  const clean=escapeMarker(text);
+  if(clean){const content=document.createElement("div");content.textContent=clean;item.appendChild(content)}
+  if(!imageUrl && text.includes("[تصویری با نام ")){const note=document.createElement("div");note.className="image-note";note.textContent="📷 عکس قبلی ارسال شده بود؛ فایل عکس ذخیره نشده است.";item.appendChild(note)}
+  const timestamp=document.createElement("span");timestamp.className="message-time";timestamp.textContent=time;item.appendChild(timestamp);
+  messages.appendChild(item);messages.scrollTop=messages.scrollHeight;
 }
-
-function getTime() {
-  return new Date().toLocaleTimeString("fa-IR", {
-    hour:"2-digit", minute:"2-digit"
+function setSelectedImage(file,dataUrl){
+  selectedImage={name:file.name,dataUrl};
+  document.getElementById("imagePreview").src=dataUrl;
+  document.getElementById("previewName").textContent=file.name;
+  document.getElementById("previewWrap").style.display="flex";
+}
+function clearSelectedImage(){selectedImage=null;document.getElementById("imageInput").value="";document.getElementById("previewWrap").style.display="none";document.getElementById("imagePreview").removeAttribute("src")}
+async function api(url,options={}){
+  const response=await fetch(url,{credentials:"same-origin",...options});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401){showLogin();throw new Error("نشست شما پایان یافته؛ دوباره وارد شو.")}
+  if(!response.ok)throw new Error(data.error||"درخواست ناموفق بود.");
+  return data;
+}
+function renderConversations(){
+  conversationList.replaceChildren();
+  conversations.forEach(c=>{
+    const row=document.createElement("div");row.className="conversation"+(String(c.id)===String(activeConversationId)?" active":"");
+    const select=document.createElement("button");select.className="select-chat";select.textContent=c.title;select.title=c.title;select.addEventListener("click",()=>selectConversation(c.id));
+    row.appendChild(select);conversationList.appendChild(row);
   });
 }
-
-function saveHistory() {
-  const history = [];
-  messages.querySelectorAll(".message").forEach(item => {
-    const text = item.querySelector(".message-text");
-    const time = item.querySelector(".message-time");
-    if (text && time) {
-      history.push({
-        text:text.textContent,
-        type:item.classList.contains("user") ? "user" : "bot",
-        time:time.textContent
-      });
-    }
-  });
-  try {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-  } catch {}
+async function refreshConversations(){
+  const data=await api("/conversations");conversations=data.conversations||[];renderConversations();
 }
-
-function addMessage(text, type, time=getTime(), save=true) {
-  const item = document.createElement("div");
-  item.className = "message " + type;
-  const content = document.createElement("div");
-  content.className = "message-text";
-  content.textContent = text;
-  const timestamp = document.createElement("span");
-  timestamp.className = "message-time";
-  timestamp.textContent = time;
-  item.append(content, timestamp);
-  messages.appendChild(item);
-  messages.scrollTop = messages.scrollHeight;
-  if (save) saveHistory();
-}
-
-function loadHistory() {
+async function selectConversation(id){
+  activeConversationId=String(id);clearSelectedImage();renderConversations();
+  const c=conversations.find(x=>String(x.id)===String(id));
+  document.getElementById("activeTitle").textContent=c?.title||"گفتگو";
   messages.replaceChildren();
-  try {
-    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
-    if (Array.isArray(history)) {
-      history.slice(-100).forEach(item => {
-        if (typeof item.text === "string" &&
-            ["user","bot"].includes(item.type)) {
-          addMessage(item.text, item.type, item.time || "", false);
-        }
-      });
-    }
-  } catch {
-    localStorage.removeItem(HISTORY_KEY);
-  }
-  if (!messages.children.length) {
-    addMessage("سلام! 👋 من DOC هستم. چه کاری می‌توانم برایت انجام دهم؟ 💙","bot");
-  }
+  const data=await api("/conversations/"+encodeURIComponent(id)+"/messages");
+  if(!data.messages.length)addMessage("سلام! 👋 من DOC هستم. چه کاری می‌توانم برایت انجام دهم؟ 💙","bot");
+  data.messages.forEach(m=>addMessage(m.content,m.role==="user"?"user":"bot",new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})));
+}
+async function createConversation(){
+  const data=await api("/conversations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+  await refreshConversations();await selectConversation(data.conversation.id);
+}
+async function loadWorkspace(){
+  await refreshConversations();
+  if(!conversations.length){await createConversation();return}
+  await selectConversation(conversations[0].id);
 }
 
-document.getElementById("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  loginError.textContent = "";
-  const username = document.getElementById("username").value;
-  const password = document.getElementById("password").value;
-
-  try {
-    const response = await fetch("/login", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify({username,password})
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      loginError.textContent = data.error || "ورود ناموفق بود. ❌";
-      return;
-    }
-    document.getElementById("password").value = "";
-    showChat();
-  } catch {
-    loginError.textContent = "ارتباط با سرور برقرار نشد. 📡";
-  }
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();loginError.textContent="";
+  try{
+    await api("/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value})});
+    document.getElementById("password").value="";showChat();await loadWorkspace();
+  }catch(err){loginError.textContent=err.message||"ورود ناموفق بود."}
 });
-
-document.getElementById("chatForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const input = document.getElementById("messageInput");
-  const message = input.value.trim();
-  if (!message) return;
-  input.value = "";
-  addMessage(message,"user");
-
-  const loading = document.createElement("div");
-  loading.className = "message bot";
-  loading.textContent = "DOC در حال فکر کردن است";
-  const animation = document.createElement("div");
-  animation.className = "typing";
-  for (let i=0;i<3;i++) animation.appendChild(document.createElement("span"));
-  loading.appendChild(animation);
-  messages.appendChild(loading);
-  messages.scrollTop = messages.scrollHeight;
-
-  try {
-    const response = await fetch("/chat", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      credentials:"same-origin",
-      body:JSON.stringify({message})
-    });
-    const data = await response.json();
-    loading.remove();
-    if (response.status === 401) {
-      showLogin();
-      loginError.textContent = "نشست شما پایان یافته؛ دوباره وارد شو.";
-      return;
-    }
-    if (!response.ok) {
-      addMessage(data.error || "خطا در دریافت پاسخ ❌","bot");
-      return;
-    }
-    addMessage(data.reply || "پاسخی دریافت نشد.","bot");
-  } catch {
-    loading.remove();
-    addMessage("ارتباط با سرور قطع شد. دوباره تلاش کن. 📡","bot");
-  }
+document.getElementById("newChatButton").addEventListener("click",async()=>{
+  try{await createConversation()}catch(e){alert(e.message)}
 });
-
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  try {
-    await fetch("/logout", {
-      method:"POST",
-      credentials:"same-origin"
-    });
-  } finally {
-    showLogin();
-  }
+document.getElementById("renameButton").addEventListener("click",async()=>{
+  if(!activeConversationId)return;
+  const current=conversations.find(c=>String(c.id)===String(activeConversationId));
+  const title=prompt("نام جدید گفتگو را بنویس:",current?.title||"");
+  if(title===null)return;
+  try{await api("/conversations/"+activeConversationId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title})});await refreshConversations();document.getElementById("activeTitle").textContent=title.trim()}catch(e){alert(e.message)}
 });
-
-document.getElementById("clearButton").addEventListener("click", () => {
-  if (!confirm("آیا می‌خواهی تاریخچه گفتگو را پاک کنی؟ 🗑️")) return;
-  messages.replaceChildren();
-  localStorage.removeItem(HISTORY_KEY);
-  addMessage("گفتگوی تازه شروع شد! 👋","bot");
+document.getElementById("deleteButton").addEventListener("click",async()=>{
+  if(!activeConversationId)return;
+  if(!confirm("این گفتگو و تمام پیام‌های آن حذف شود؟"))return;
+  try{
+    await api("/conversations/"+activeConversationId,{method:"DELETE"});
+    activeConversationId=null;await refreshConversations();
+    if(conversations.length)await selectConversation(conversations[0].id);else await createConversation();
+  }catch(e){alert(e.message)}
 });
-
-document.getElementById("themeButton").addEventListener("click", () => {
-  document.body.classList.toggle("light");
-  const light = document.body.classList.contains("light");
-  document.getElementById("themeButton").textContent = light ? "☀️" : "🌙";
-  try {
-    localStorage.setItem("doc_theme", light ? "light" : "dark");
-  } catch {}
+document.getElementById("attachButton").addEventListener("click",()=>document.getElementById("imageInput").click());
+document.getElementById("imageInput").addEventListener("change",e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  if(!["image/jpeg","image/png","image/webp","image/gif"].includes(file.type)){alert("لطفاً عکس JPG، PNG، WEBP یا GIF انتخاب کن.");e.target.value="";return}
+  if(file.size>5*1024*1024){alert("حجم عکس باید کمتر از ۵ مگابایت باشد.");e.target.value="";return}
+  const reader=new FileReader();reader.onload=()=>setSelectedImage(file,reader.result);reader.onerror=()=>alert("خواندن عکس ناموفق بود.");reader.readAsDataURL(file);
 });
+document.getElementById("removeImageButton").addEventListener("click",clearSelectedImage);
 
-try {
-  if (localStorage.getItem("doc_theme") === "light") {
-    document.body.classList.add("light");
-    document.getElementById("themeButton").textContent = "☀️";
-  }
-} catch {}
-
-// در هر بار باز شدن صفحه، کوکی ورود قبلی پاک می‌شود.
-async function initializeLogin() {
-  try {
-    await fetch("/logout", {
-      method:"POST",
-      credentials:"same-origin"
-    });
-  } catch {}
-  showLogin();
-}
-
+document.getElementById("chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const input=document.getElementById("messageInput");
+  const message=input.value.trim();if(!message&&!selectedImage)return;
+  if(!activeConversationId){alert("ابتدا یک گفتگوی جدید بساز.");return}
+  const image=selectedImage?{...selectedImage}:null;
+  input.value="";clearSelectedImage();
+  addMessage(message||"لطفاً این تصویر را بررسی و توضیح بده.","user",getTime(),image?.dataUrl||null);
+  const loading=document.createElement("div");loading.className="message bot";loading.textContent="DOC در حال بررسی است";
+  const dots=document.createElement("div");dots.className="typing";for(let i=0;i<3;i++)dots.appendChild(document.createElement("span"));loading.appendChild(dots);messages.appendChild(loading);messages.scrollTop=messages.scrollHeight;
+  try{
+    const data=await api("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,conversationId:activeConversationId,image})});
+    loading.remove();addMessage(data.reply||"پاسخی دریافت نشد.","bot");await refreshConversations();
+    const c=conversations.find(x=>String(x.id)===String(activeConversationId));document.getElementById("activeTitle").textContent=c?.title||data.title||"گفتگو";
+  }catch(err){loading.remove();addMessage(err.message||"ارتباط با سرور قطع شد. 📡","bot")}
+});
+document.getElementById("logoutButton").addEventListener("click",async()=>{
+  try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}
+});
+document.getElementById("themeButton").addEventListener("click",()=>{
+  document.body.classList.toggle("light");const light=document.body.classList.contains("light");
+  document.getElementById("themeButton").textContent=light?"☀️":"🌙";
+  try{localStorage.setItem("doc_theme",light?"light":"dark")}catch{}
+});
+try{if(localStorage.getItem("doc_theme")==="light"){document.body.classList.add("light");document.getElementById("themeButton").textContent="☀️"}}catch{}
+async function initializeLogin(){try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}catch{}showLogin()}
 initializeLogin();
 </script>
 </body>

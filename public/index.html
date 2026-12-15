@@ -87,6 +87,8 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
         <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
         <button class="secondary-btn" id="rubikaTestButton">🔗 آزمایش اتصال روبیکا</button>
         <div id="rubikaTestResult" style="font-size:11px;line-height:1.8;color:var(--muted);text-align:center" aria-live="polite"></div>
+        <button class="secondary-btn" id="rubikaMessagesButton">📨 پیام‌های دریافت‌شده</button>
+        <div id="rubikaMessagesResult" style="font-size:11px;line-height:1.8;color:var(--muted);max-height:180px;overflow:auto;white-space:pre-wrap" aria-live="polite"></div>
         <button class="secondary-btn logout" id="logoutButton">🚪 خروج</button>
       </div>
     </aside>
@@ -240,6 +242,19 @@ document.getElementById("rubikaTestButton").addEventListener("click",async()=>{
     result.textContent="✅ اتصال برقرار شد!"+(bot.title?" نام ربات: "+bot.title:"")+(bot.username?" (@"+bot.username+")":"");
   }catch(error){result.textContent="❌ "+(error.message||"آزمایش اتصال ناموفق بود.")}
   finally{button.disabled=false;button.textContent="🔗 آزمایش اتصال روبیکا"}
+});
+document.getElementById("rubikaMessagesButton").addEventListener("click",async()=>{
+  const button=document.getElementById("rubikaMessagesButton");
+  const result=document.getElementById("rubikaMessagesResult");
+  button.disabled=true;button.textContent="⏳ در حال دریافت...";
+  try{
+    const data=await api("/rubika/messages");
+    const rows=data.messages||[];
+    result.textContent=rows.length
+      ? rows.map(m=>"💬 "+(m.message_text||"[رویداد غیرمتنی]")+"\\n"+(m.chat_id?"گروه: "+m.chat_id+" · ":"")+(m.sender_id?"فرستنده: "+m.sender_id:"")).join("\\n\\n")
+      : "هنوز پیامی از روبیکا دریافت نشده است. مطمئن شو ربات در گروه پیام را دریافت می‌کند و کمی بعد دوباره بررسی کن.";
+  }catch(error){result.textContent="❌ "+(error.message||"دریافت پیام‌ها ناموفق بود.")}
+  finally{button.disabled=false;button.textContent="📨 پیام‌های دریافت‌شده"}
 });
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}

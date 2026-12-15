@@ -732,7 +732,7 @@ async function pollRubikaUpdates() {
     const result = payload?.data || payload?.result || payload;
     const updates = Array.isArray(result?.updates) ? result.updates : [];
     for (const update of updates) {
-      const message = update?.new_message || update?.updated_message || {};
+      const message = update?.new_message || {};
       const chatId = update?.chat_id || null;
       const eventType = update?.type || "Unknown";
       const messageId = message?.message_id || update?.removed_message_id || null;

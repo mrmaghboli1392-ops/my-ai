@@ -98,6 +98,33 @@ async function initializeDatabase() {
   `);
 
   await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS rubika_updates (
+      id BIGSERIAL PRIMARY KEY,
+      update_key TEXT NOT NULL UNIQUE,
+      chat_id TEXT,
+      event_type TEXT,
+      sender_id TEXT,
+      message_id TEXT,
+      message_text TEXT,
+      message_time BIGINT,
+      raw_update JSONB NOT NULL,
+      received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS rubika_updates_received_idx
+    ON rubika_updates (received_at DESC)
+  `);
+
+  await db.query(`
     CREATE TABLE IF NOT EXISTS doc_messages (
       id BIGSERIAL PRIMARY KEY,
       role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
@@ -183,6 +210,20 @@ app.get("/rubika/test", requireLogin, async (req, res) => {
   } catch (error) {
     console.error("Rubika connection error:", error.message);
     res.status(502).json({ connected: false, error: "ارتباط با API روبیکا برقرار نشد." });
+  }
+});
+
+/* دریافت آخرین پیام‌های ذخیره‌شده روبیکا؛ بدون ارسال پاسخ به گروه */
+app.get("/rubika/messages", requireLogin, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id, chat_id, event_type, sender_id, message_id, message_text, message_time, received_at
+       FROM rubika_updates ORDER BY id DESC LIMIT 50`
+    );
+    res.json({ messages: result.rows });
+  } catch (error) {
+    console.error("Rubika messages read error:", error.message);
+    res.status(500).json({ error: "خواندن پیام‌های روبیکا ناموفق بود." });
   }
 });
 
@@ -525,11 +566,92 @@ app.post("/chat", requireLogin, async (req, res) => {
   }
 });
 
+async function pollRubikaUpdates() {
+  const token = process.env.RUBIKA_BOT_TOKEN;
+  if (!token || !db) return;
+
+  try {
+    const cursorResult = await db.query(
+      "SELECT value FROM doc_settings WHERE key = $1",
+      ["rubika_next_offset_id"]
+    );
+    const requestBody = { limit: 100 };
+    if (cursorResult.rows[0]?.value) {
+      requestBody.offset_id = cursorResult.rows[0].value;
+    }
+
+    const response = await fetch(
+      `https://botapi.rubika.ir/v3/${encodeURIComponent(token)}/getUpdates`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+        signal: AbortSignal.timeout(20000)
+      }
+    );
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || (payload?.status && payload.status !== "OK")) {
+      console.error("Rubika getUpdates failed:", response.status, payload?.status || "unknown");
+      return;
+    }
+
+    const result = payload?.data || payload?.result || payload;
+    const updates = Array.isArray(result?.updates) ? result.updates : [];
+    for (const update of updates) {
+      const message = update?.new_message || update?.updated_message || {};
+      const chatId = update?.chat_id || null;
+      const eventType = update?.type || "Unknown";
+      const messageId = message?.message_id || update?.removed_message_id || null;
+      const senderId = message?.sender_id || null;
+      const messageText = typeof message?.text === "string" ? message.text : null;
+      const messageTime = message?.time && Number.isFinite(Number(message.time))
+        ? Number(message.time) : null;
+      const updateKey = crypto.createHash("sha256")
+        .update(JSON.stringify(update))
+        .digest("hex");
+
+      await db.query(
+        `INSERT INTO rubika_updates
+          (update_key, chat_id, event_type, sender_id, message_id, message_text, message_time, raw_update)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
+         ON CONFLICT (update_key) DO NOTHING`,
+        [updateKey, chatId, eventType, senderId, messageId, messageText, messageTime, JSON.stringify(update)]
+      );
+    }
+
+    const nextOffset = result?.next_offset_id;
+    if (typeof nextOffset === "string" && nextOffset) {
+      await db.query(
+        `INSERT INTO doc_settings (key, value) VALUES ($1, $2)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        ["rubika_next_offset_id", nextOffset]
+      );
+    }
+
+    if (updates.length) {
+      console.log("Rubika updates stored:", updates.length);
+    }
+  } catch (error) {
+    console.error("Rubika polling error:", error.message);
+  }
+}
+
+async function startRubikaPolling() {
+  while (true) {
+    await pollRubikaUpdates();
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+}
+
 async function startServer() {
   try {
     await initializeDatabase();
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`DOC AI is running on port ${PORT}`);
+      if (process.env.RUBIKA_BOT_TOKEN) {
+        startRubikaPolling();
+        console.log("Rubika update polling is enabled.");
+      }
     });
   } catch (error) {
     console.error("Database startup error:", error.message);

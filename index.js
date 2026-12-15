@@ -11,7 +11,6 @@ app.use(express.json({ limit: "20kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
-
 const USERNAME = process.env.DOC_USERNAME;
 const PASSWORD = process.env.DOC_PASSWORD;
 const SESSION_SECRET = process.env.DOC_SESSION_SECRET;
@@ -52,7 +51,7 @@ function createSession(username) {
 
 function isAuthenticated(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\\s*)doc_session=([^;]+)/);
 
   if (!match) return false;
 
@@ -76,19 +75,27 @@ function isAuthenticated(req) {
 
 function requireLogin(req, res, next) {
   if (!isAuthenticated(req)) {
-    return res.status(401).json({
-      error: "ابتدا وارد حساب DOC شو."
-    });
+    return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
   }
-
   next();
 }
 
-// آماده‌سازی دیتابیس و جدول تاریخچهٔ گفت‌وگو
+function validId(value) {
+  return typeof value === "string" && /^\\d+$/.test(value) &&
+    Number(value) > 0 && Number.isSafeInteger(Number(value));
+}
+
 async function initializeDatabase() {
-  if (!db) {
-    throw new Error("DATABASE_URL در تنظیمات سرور تعریف نشده است.");
-  }
+  if (!db) throw new Error("DATABASE_URL در تنظیمات سرور تعریف نشده است.");
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_conversations (
+      id BIGSERIAL PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT 'گفتگوی جدید',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_messages (
@@ -100,58 +107,74 @@ async function initializeDatabase() {
   `);
 
   await db.query(`
-    CREATE INDEX IF NOT EXISTS doc_messages_created_at_idx
-    ON doc_messages (created_at)
+    ALTER TABLE doc_messages
+    ADD COLUMN IF NOT EXISTS conversation_id BIGINT
+    REFERENCES doc_conversations(id) ON DELETE CASCADE
   `);
 
-  console.log("DOC database is connected and ready.");
+  const existing = await db.query(
+    "SELECT id FROM doc_conversations ORDER BY id ASC LIMIT 1"
+  );
+
+  let defaultConversationId;
+  if (existing.rows.length) {
+    defaultConversationId = existing.rows[0].id;
+  } else {
+    const created = await db.query(
+      "INSERT INTO doc_conversations (title) VALUES ($1) RETURNING id",
+      ["گفتگوی قبلی"]
+    );
+    defaultConversationId = created.rows[0].id;
+  }
+
+  // پیام‌های قدیمی که هنوز شناسهٔ گفتگو ندارند، در یک گفتگوی جدا قرار می‌گیرند.
+  await db.query(
+    "UPDATE doc_messages SET conversation_id = $1 WHERE conversation_id IS NULL",
+    [defaultConversationId]
+  );
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS doc_messages_conversation_idx
+    ON doc_messages (conversation_id, id)
+  `);
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS doc_conversations_updated_idx
+    ON doc_conversations (updated_at DESC)
+  `);
+
+  console.log("DOC database and conversations are ready.");
 }
 
-// بررسی وضعیت سرور
 app.get("/status", (req, res) => {
-  res.json({
-    ready: true,
-    database: Boolean(db)
-  });
+  res.json({ ready: true, database: Boolean(db) });
 });
 
-// ورود
 app.post("/login", (req, res) => {
   if (!USERNAME || !PASSWORD || !SESSION_SECRET) {
-    return res.status(500).json({
-      error: "تنظیمات امنیتی سرور کامل نیست."
-    });
+    return res.status(500).json({ error: "تنظیمات امنیتی سرور کامل نیست." });
   }
 
   const { username, password } = req.body || {};
-
   if (
     typeof username !== "string" ||
     typeof password !== "string" ||
     username.length > 100 ||
     password.length > 200
   ) {
-    return res.status(400).json({
-      error: "اطلاعات ورود معتبر نیست."
-    });
+    return res.status(400).json({ error: "اطلاعات ورود معتبر نیست." });
   }
 
   const userOK = username === USERNAME;
   const submitted = Buffer.from(password);
   const correct = Buffer.from(PASSWORD);
-
-  const passwordOK =
-    submitted.length === correct.length &&
+  const passwordOK = submitted.length === correct.length &&
     crypto.timingSafeEqual(submitted, correct);
 
   if (!userOK || !passwordOK) {
-    return res.status(401).json({
-      error: "نام کاربری یا رمز عبور اشتباه است."
-    });
+    return res.status(401).json({ error: "نام کاربری یا رمز عبور اشتباه است." });
   }
 
   const token = createSession(USERNAME);
-
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -159,16 +182,13 @@ app.post("/login", (req, res) => {
     maxAge: SESSION_DURATION,
     path: "/"
   });
-
   res.json({ success: true });
 });
 
-// بررسی وضعیت ورود
 app.get("/me", requireLogin, (req, res) => {
   res.json({ authenticated: true });
 });
 
-// خروج
 app.post("/logout", (req, res) => {
   res.clearCookie(COOKIE_NAME, {
     httpOnly: true,
@@ -176,48 +196,165 @@ app.post("/logout", (req, res) => {
     sameSite: "strict",
     path: "/"
   });
-
   res.json({ success: true });
 });
 
-// گفت‌وگو با هوش مصنوعی همراه با ذخیرهٔ تاریخچه در دیتابیس
+// دریافت فهرست گفت‌وگوها
+app.get("/conversations", requireLogin, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT c.id, c.title, c.created_at, c.updated_at,
+        COUNT(m.id)::int AS message_count
+      FROM doc_conversations c
+      LEFT JOIN doc_messages m ON m.conversation_id = c.id
+      GROUP BY c.id
+      ORDER BY c.updated_at DESC, c.id DESC
+    `);
+    res.json({ conversations: result.rows });
+  } catch (error) {
+    console.error("List conversations error:", error.message);
+    res.status(500).json({ error: "دریافت فهرست گفتگوها ناموفق بود." });
+  }
+});
+
+// ساخت گفتگوی جدید
+app.post("/conversations", requireLogin, async (req, res) => {
+  try {
+    const result = await db.query(
+      "INSERT INTO doc_conversations (title) VALUES ($1) RETURNING id, title, created_at, updated_at",
+      ["گفتگوی جدید"]
+    );
+    res.status(201).json({ conversation: result.rows[0] });
+  } catch (error) {
+    console.error("Create conversation error:", error.message);
+    res.status(500).json({ error: "ساخت گفتگوی جدید ناموفق بود." });
+  }
+});
+
+// دریافت پیام‌های یک گفتگوی مشخص
+app.get("/conversations/:id/messages", requireLogin, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) {
+      return res.status(400).json({ error: "شناسهٔ گفتگو معتبر نیست." });
+    }
+    const conversation = await db.query(
+      "SELECT id FROM doc_conversations WHERE id = $1",
+      [req.params.id]
+    );
+    if (!conversation.rows.length) {
+      return res.status(404).json({ error: "این گفتگو پیدا نشد." });
+    }
+    const result = await db.query(
+      "SELECT id, role, content, created_at FROM doc_messages WHERE conversation_id = $1 ORDER BY id ASC",
+      [req.params.id]
+    );
+    res.json({ messages: result.rows });
+  } catch (error) {
+    console.error("Load messages error:", error.message);
+    res.status(500).json({ error: "بارگذاری پیام‌ها ناموفق بود." });
+  }
+});
+
+// تغییر عنوان گفتگو
+app.patch("/conversations/:id", requireLogin, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) {
+      return res.status(400).json({ error: "شناسهٔ گفتگو معتبر نیست." });
+    }
+    const title = req.body?.title;
+    if (typeof title !== "string" || !title.trim() || title.trim().length > 80) {
+      return res.status(400).json({ error: "عنوان باید بین ۱ تا ۸۰ نویسه باشد." });
+    }
+    const result = await db.query(
+      "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2 RETURNING id, title, created_at, updated_at",
+      [title.trim(), req.params.id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "این گفتگو پیدا نشد." });
+    }
+    res.json({ conversation: result.rows[0] });
+  } catch (error) {
+    console.error("Rename conversation error:", error.message);
+    res.status(500).json({ error: "تغییر نام گفتگو ناموفق بود." });
+  }
+});
+
+// حذف یک گفتگو و تمام پیام‌های مربوط به آن
+app.delete("/conversations/:id", requireLogin, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) {
+      return res.status(400).json({ error: "شناسهٔ گفتگو معتبر نیست." });
+    }
+    const result = await db.query(
+      "DELETE FROM doc_conversations WHERE id = $1 RETURNING id",
+      [req.params.id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: "این گفتگو پیدا نشد." });
+    }
+    res.json({ success: true });
+  } catch (error) {
+    console.error("Delete conversation error:", error.message);
+    res.status(500).json({ error: "حذف گفتگو ناموفق بود." });
+  }
+});
+
+// گفت‌وگو با هوش مصنوعی؛ حافظه فقط متعلق به همان گفتگو است
 app.post("/chat", requireLogin, async (req, res) => {
   try {
     const message = req.body?.message;
+    const conversationId = req.body?.conversationId;
 
     if (
       typeof message !== "string" ||
       !message.trim() ||
       message.length > 4000
     ) {
-      return res.status(400).json({
-        error: "پیام معتبر نیست یا بیش از حد طولانی است."
-      });
+      return res.status(400).json({ error: "پیام معتبر نیست یا بیش از حد طولانی است." });
     }
-
+    if (!validId(String(conversationId || ""))) {
+      return res.status(400).json({ error: "ابتدا یک گفتگو انتخاب کن." });
+    }
     if (!GROQ_API_KEY) {
-      return res.status(500).json({
-        error: "کلید هوش مصنوعی در سرور تنظیم نشده است."
-      });
+      return res.status(500).json({ error: "کلید هوش مصنوعی در سرور تنظیم نشده است." });
     }
-
     if (!db) {
-      return res.status(503).json({
-        error: "حافظهٔ DOC هنوز به دیتابیس وصل نشده است."
-      });
+      return res.status(503).json({ error: "حافظهٔ DOC هنوز به دیتابیس وصل نشده است." });
     }
 
-    // آخرین 20 پیام برای حفظ پیوستگی مکالمه به مدل فرستاده می‌شود.
+    const conversationResult = await db.query(
+      "SELECT id, title FROM doc_conversations WHERE id = $1",
+      [conversationId]
+    );
+    if (!conversationResult.rows.length) {
+      return res.status(404).json({ error: "این گفتگو پیدا نشد؛ یک گفتگوی جدید بساز." });
+    }
+
     const historyResult = await db.query(
-      "SELECT role, content FROM doc_messages ORDER BY id DESC LIMIT 20"
+      "SELECT role, content FROM doc_messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 20",
+      [conversationId]
     );
     const history = historyResult.rows.reverse();
 
-    // پیام کاربر قبل از فراخوانی مدل ذخیره می‌شود.
     await db.query(
-      "INSERT INTO doc_messages (role, content) VALUES ($1, $2)",
-      ["user", message.trim()]
+      "INSERT INTO doc_messages (conversation_id, role, content) VALUES ($1, $2, $3)",
+      [conversationId, "user", message.trim()]
     );
+
+    let title = conversationResult.rows[0].title;
+    if (title === "گفتگوی جدید") {
+      title = message.trim().replace(/\\s+/g, " ").slice(0, 38);
+      if (message.trim().length > 38) title += "…";
+      await db.query(
+        "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",
+        [title, conversationId]
+      );
+    } else {
+      await db.query(
+        "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
+        [conversationId]
+      );
+    }
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/chat/completions",
@@ -232,13 +369,10 @@ app.post("/chat", requireLogin, async (req, res) => {
           messages: [
             {
               role: "system",
-              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. از پیام‌های قبلی برای حفظ پیوستگی گفت‌وگو استفاده کن."
+              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. فقط از پیام‌های همین گفتگوی فعلی برای حفظ پیوستگی استفاده کن و اطلاعات گفتگوهای دیگر را فرض نکن."
             },
             ...history,
-            {
-              role: "user",
-              content: message.trim()
-            }
+            { role: "user", content: message.trim() }
           ],
           temperature: 0.7
         })
@@ -246,44 +380,35 @@ app.post("/chat", requireLogin, async (req, res) => {
     );
 
     const data = await response.json();
-
     if (!response.ok) {
       console.error("Groq API error:", response.status);
-
-      return res.status(502).json({
-        error: "ارتباط با هوش مصنوعی با خطا روبه‌رو شد."
-      });
+      return res.status(502).json({ error: "ارتباط با هوش مصنوعی با خطا روبه‌رو شد." });
     }
 
     const reply = data.choices?.[0]?.message?.content;
-
     if (!reply) {
-      return res.status(502).json({
-        error: "پاسخی از هوش مصنوعی دریافت نشد."
-      });
+      return res.status(502).json({ error: "پاسخی از هوش مصنوعی دریافت نشد." });
     }
 
-    // پاسخ DOC نیز برای استفاده در گفت‌وگوهای بعدی ذخیره می‌شود.
     await db.query(
-      "INSERT INTO doc_messages (role, content) VALUES ($1, $2)",
-      ["assistant", reply]
+      "INSERT INTO doc_messages (conversation_id, role, content) VALUES ($1, $2, $3)",
+      [conversationId, "assistant", reply]
+    );
+    await db.query(
+      "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
+      [conversationId]
     );
 
-    res.json({ reply });
-
+    res.json({ reply, title });
   } catch (error) {
     console.error("Chat error:", error.message);
-
-    res.status(500).json({
-      error: "خطای داخلی سرور رخ داد."
-    });
+    res.status(500).json({ error: "خطای داخلی سرور رخ داد." });
   }
 });
 
 async function startServer() {
   try {
     await initializeDatabase();
-
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`DOC AI is running on port ${PORT}`);
     });

@@ -369,7 +369,7 @@ app.post("/chat", requireLogin, async (req, res) => {
     }));
 
     const savedUserMessage = image
-      ? \`\${message}\n[تصویری با نام \${imageName || "بدون نام"} ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست.]\`
+      ? message + "\n[تصویری با نام " + (imageName || "بدون نام") + " ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست.]"
       : message;
 
     await db.query(
@@ -407,7 +407,7 @@ app.post("/chat", requireLogin, async (req, res) => {
       {
         method: "POST",
         headers: {
-          "Authorization": \`Bearer \${GROQ_API_KEY}\`,
+          "Authorization": "Bearer " + GROQ_API_KEY,
           "Content-Type": "application/json"
         },
         body: JSON.stringify({

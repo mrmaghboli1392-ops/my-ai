@@ -714,19 +714,37 @@ async function pollRubikaUpdates() {
     const requestBody = { limit: 100 };
     if (cursorResult.rows[0]?.value) requestBody.offset_id = cursorResult.rows[0].value;
 
-    const response = await fetch(
-      "https://botapi.rubika.ir/v3/" + encodeURIComponent(token) + "/getUpdates",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-        signal: AbortSignal.timeout(20000)
+    let response;
+    let payload = {};
+    let responseBody = "";
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        response = await fetch(
+          "https://botapi.rubika.ir/v3/" + encodeURIComponent(token) + "/getUpdates",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(requestBody),
+            signal: AbortSignal.timeout(20000)
+          }
+        );
+        responseBody = await response.text();
+        try { payload = responseBody ? JSON.parse(responseBody) : {}; }
+        catch { payload = {}; }
+        if (response.ok && (!payload?.status || payload.status === "OK")) break;
+        if (response.status < 500 || attempt === 3) {
+          console.error("Rubika getUpdates failed:", response.status, payload?.status || "unknown", responseBody.slice(0, 300));
+          return;
+        }
+        console.error("Rubika getUpdates temporary server error; retrying:", response.status, "attempt", attempt);
+      } catch (requestError) {
+        if (attempt === 3) {
+          console.error("Rubika getUpdates request failed:", requestError.message);
+          return;
+        }
+        console.error("Rubika getUpdates network error; retrying:", requestError.message, "attempt", attempt);
       }
-    );
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || (payload?.status && payload.status !== "OK")) {
-      console.error("Rubika getUpdates failed:", response.status, payload?.status || "unknown");
-      return;
+      await new Promise(resolve => setTimeout(resolve, attempt * 1500));
     }
 
     const result = payload?.data || payload?.result || payload;

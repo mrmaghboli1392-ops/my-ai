@@ -4,89 +4,227 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DOC AI</title>
+  <title>DOC AI - دستیار شخصی</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
+      font-family: Tahoma, Arial, sans-serif;
       background: #10131c;
-      color: white;
-      font-family: Tahoma, sans-serif;
+      color: #fff;
+      min-height: 100vh;
       display: flex;
-      flex-direction: column;
-      height: 100vh;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
     }
-    header {
-      padding: 20px;
-      text-align: center;
-      background: #191f2e;
-      font-size: 24px;
+    .panel {
+      width: 100%;
+      max-width: 650px;
+      background: #1b2030;
+      border: 1px solid #30394c;
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 15px 50px #0005;
     }
-    #messages {
-      flex: 1;
-      padding: 20px;
-      overflow-y: auto;
-    }
-    .message {
-      background: #252d40;
-      padding: 12px;
-      margin: 10px 0;
-      border-radius: 12px;
-    }
-    form {
-      display: flex;
-      padding: 15px;
-      gap: 10px;
+    h1 { text-align: center; color: #79aaff; }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border-radius: 10px;
+      font-size: 15px;
     }
     input {
-      flex: 1;
-      padding: 14px;
-      border-radius: 10px;
-      border: none;
+      background: #101522;
+      border: 1px solid #39445b;
+      color: white;
     }
     button {
-      background: #3978ff;
+      border: 0;
+      background: #3978df;
       color: white;
-      border: none;
-      padding: 14px 22px;
-      border-radius: 10px;
       cursor: pointer;
+      font-weight: bold;
     }
+    button:hover { background: #2863c4; }
+    #chatPanel { display: none; }
+    #messages {
+      height: 350px;
+      overflow-y: auto;
+      background: #101522;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 15px 0;
+    }
+    .message {
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 10px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .user { background: #294d80; }
+    .bot { background: #30394b; }
+    .error { color: #ff8585; text-align: center; }
+    .logout { background: #873e4a; }
+    .sendRow {
+      display: flex;
+      gap: 8px;
+    }
+    .sendRow input { flex: 1; min-width: 0; }
+    .sendRow button { width: 100px; }
+    .small { text-align: center; color: #9daac0; font-size: 12px; }
   </style>
 </head>
 <body>
-  <header>DOC AI</header>
-  <div id="messages">
-    <div class="message">سلام! من DOC هستم. چطور می‌توانم کمکت کنم؟</div>
-  </div>
-  <form id="chatForm">
-    <input id="message" placeholder="پیامت را بنویس..." required>
-    <button>ارسال</button>
-  </form>
-  <script>
-    const form = document.getElementById("chatForm");
-    const input = document.getElementById("message");
-    const messages = document.getElementById("messages");
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const message = input.value.trim();
-      if (!message) return;
+  <section class="panel" id="loginPanel">
+    <h1>DOC AI</h1>
+    <p class="small">دستیار هوش مصنوعی شخصی تو</p>
+    <form id="loginForm">
+      <input id="username" placeholder="نام کاربری" required autocomplete="username">
+      <input id="password" type="password" placeholder="رمز عبور" required autocomplete="current-password">
+      <button type="submit">ورود به DOC</button>
+    </form>
+    <p id="loginError" class="error"></p>
+  </section>
 
-      messages.innerHTML += `<div class="message">شما: ${message}</div>`;
-      input.value = "";
+  <section class="panel" id="chatPanel">
+    <h1>سلام! من DOC هستم</h1>
+    <p class="small">دستیار شخصی تو آماده گفت‌وگو است.</p>
+    <div id="messages" aria-live="polite"></div>
+    <form id="chatForm" class="sendRow">
+      <input id="messageInput" placeholder="پیامت را بنویس..." required maxlength="4000">
+      <button type="submit">ارسال</button>
+    </form>
+    <button class="logout" id="logoutButton">خروج از حساب</button>
+  </section>
 
-      try {
-        const response = await fetch("/chat", {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({message})
-        });
-        const data = await response.json();
-        messages.innerHTML += `<div class="message">DOC: ${data.reply}</div>`;
-      } catch {
-        messages.innerHTML += `<div class="message">خطا در اتصال به سرور</div>`;
-      }
+<script>
+const loginPanel = document.getElementById("loginPanel");
+const chatPanel = document.getElementById("chatPanel");
+const loginError = document.getElementById("loginError");
+const messages = document.getElementById("messages");
+
+function showChat() {
+  loginPanel.style.display = "none";
+  chatPanel.style.display = "block";
+}
+
+function showLogin() {
+  chatPanel.style.display = "none";
+  loginPanel.style.display = "block";
+}
+
+function addMessage(text, type) {
+  const item = document.createElement("div");
+  item.className = "message " + type;
+  item.textContent = text;
+  messages.appendChild(item);
+  messages.scrollTop = messages.scrollHeight;
+}
+
+async function checkLogin() {
+  try {
+    const response = await fetch("/me", {
+      credentials: "same-origin"
     });
-  </script>
+
+    if (response.ok) showChat();
+    else showLogin();
+  } catch {
+    showLogin();
+  }
+}
+
+document.getElementById("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginError.textContent = "";
+
+  const username = document.getElementById("username").value;
+  const password = document.getElementById("password").value;
+
+  try {
+    const response = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      loginError.textContent = data.error || "ورود ناموفق بود.";
+      return;
+    }
+
+    document.getElementById("password").value = "";
+    showChat();
+  } catch {
+    loginError.textContent = "ارتباط با سرور برقرار نشد.";
+  }
+});
+
+document.getElementById("chatForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const input = document.getElementById("messageInput");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  input.value = "";
+  addMessage("تو: " + message, "user");
+
+  const loading = document.createElement("div");
+  loading.className = "message bot";
+  loading.textContent = "DOC در حال فکر کردن است...";
+  messages.appendChild(loading);
+  messages.scrollTop = messages.scrollHeight;
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+    loading.remove();
+
+    if (response.status === 401) {
+      showLogin();
+      loginError.textContent = "لطفاً دوباره وارد شو.";
+      return;
+    }
+
+    if (!response.ok) {
+      addMessage(data.error || "خطا در دریافت پاسخ", "bot");
+      return;
+    }
+
+    addMessage("DOC: " + data.reply, "bot");
+  } catch {
+    loading.textContent = "ارتباط با سرور قطع شد.";
+  }
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  await fetch("/logout", {
+    method: "POST",
+    credentials: "same-origin"
+  });
+
+  messages.replaceChildren();
+  showLogin();
+});
+
+checkLogin();
+</script>
+
 </body>
 </html>

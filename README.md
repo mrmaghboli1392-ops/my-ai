@@ -1,1 +1,1 @@
-# maghboli-bot
+# my-ai

@@ -24,7 +24,7 @@ const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 const db = DATABASE_URL
   ? new Pool({
       connectionString: DATABASE_URL,
-      ssl: { rejectUnauthorized: true },
+      ssl: { rejectUnauthorized: false },
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 10000
@@ -52,7 +52,7 @@ function createSession(username) {
 
 function isAuthenticated(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\\s*)doc_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
 
   if (!match) return false;
 

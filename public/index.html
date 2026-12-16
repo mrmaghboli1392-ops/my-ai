@@ -349,8 +349,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
     <main class="billing-main" id="billingMain" style="display:none">
       <div class="billing-header">
         <p class="eyebrow">امکانات ویژه DOC</p>
-        <h2>برای استفاده از این قابلیت، اشتراک ویژه لازم است</h2>
-        <p>برای ورود به خلاصه‌ساز روبیکا یا اتصال ربات، ابتدا اشتراک ویژه ۳۰ روزه را تهیه کن.</p>
+        <h2>نیاز به خرید اشتراک</h2>
+        <p>برای استفاده از قابلیت‌های روبیکا، باید اشتراک ویژه خریداری کنید.</p>
       </div>
       <section class="billing-card">
         <div class="billing-plan-icon" aria-label="تاج اشتراک ویژه"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="crownGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".42" stop-color="#ffc928"/><stop offset="1" stop-color="#b66a00"/></linearGradient></defs><path d="M8 48 4 17l15 12L31 7l13 22 16-12-5 31H8Z" fill="url(#crownGold)" stroke="#fff0a6" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 52h44" stroke="#ffe28a" stroke-width="5" stroke-linecap="round"/><circle cx="4" cy="15" r="4" fill="#fff1a1"/><circle cx="31" cy="6" r="4" fill="#fff1a1"/><circle cx="60" cy="15" r="4" fill="#fff1a1"/></svg></div>
@@ -509,7 +509,7 @@ function switchSection(section){
   if(["rubika","connect"].includes(section) && !billingState.premium){
     section="billing";
     document.getElementById("billingStatusText").textContent=
-      "🔒 برای استفاده از این قابلیت ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
+      "🔒 نیاز به خرید اشتراک است.";
   }
   activeSection=section;
   const aiActive=section==="ai";
@@ -582,7 +582,7 @@ async function refreshRubikaConversations(){
 async function summarizeSelectedRubikaConversation(){
   if(!billingState.premium){
     switchSection("billing");
-    document.getElementById("billingStatusText").textContent="🔒 برای ساخت خلاصه گفتگو، ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
+    document.getElementById("billingStatusText").textContent="🔒 برای ساخت خلاصه گفتگو، نیاز به خرید اشتراک است.";
     return;
   }
   if(!selectedRubikaChatId)return;
@@ -696,7 +696,7 @@ document.getElementById("rubikaConnectForm").addEventListener("submit",async eve
   event.preventDefault();
   if(!billingState.premium){
     switchSection("billing");
-    document.getElementById("billingStatusText").textContent="🔒 برای اتصال ربات روبیکا، ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
+    document.getElementById("billingStatusText").textContent="🔒 برای اتصال ربات روبیکا، نیاز به خرید اشتراک است.";
     return;
   }
   const input=document.getElementById("rubikaTokenInput");

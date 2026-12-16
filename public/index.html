@@ -386,11 +386,11 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <div class="pishghadam-platforms" aria-label="پیام‌رسان‌های هدف">
           <span>روبیکا</span><span>بله</span><span>سروش</span><span>شاد</span><span>و سایر پیام‌رسان‌ها</span>
         </div>
-        <p class="pishghadam-note">در نسخه فعلی، اتصال عملیاتی ربات برای روبیکا فراهم است؛ افزودن اتصال مستقیم به بله، سروش، شاد و سایر پیام‌رسان‌ها به پیاده‌سازی جداگانه نیاز دارد.</p>
+        <p class="pishghadam-note">اتصال ربات‌های روبیکا و بله از طریق توکن رسمی هر پیام‌رسان انجام می‌شود. اتصال سروش و شاد هنوز در دست توسعه است.</p>
       </section>
       <section class="pishghadam-feature-grid">
         <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="آیکون رنگارنگ اپلیکیشن روبیکا" loading="lazy"><h3>ربات روبیکا</h3><p>اتصال ربات روبیکا به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="rubikaConnectSectionButton" type="button">اتصال ربات روبیکا</button></article>
-        <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="لوگوی اپلیکیشن بله" loading="lazy"><h3>ربات بله</h3><p>بخش اتصال ربات بله به DOC؛ آماده‌سازی اتصال در مرحله بعد انجام می‌شود.</p><button class="primary-btn" id="baleConnectSectionButton" type="button">اتصال ربات بله</button></article>
+        <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="لوگوی اپلیکیشن بله" loading="lazy"><h3>ربات بله</h3><p>اتصال ربات بله به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="baleConnectSectionButton" type="button">اتصال ربات بله</button></article>
         <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="لوگوی اپلیکیشن سروش پلاس" loading="lazy"><h3>ربات سروش</h3><p>بخش اتصال ربات سروش به DOC؛ آماده‌سازی اتصال در مرحله بعد انجام می‌شود.</p><button class="primary-btn" id="soroushConnectSectionButton" type="button">اتصال ربات سروش</button><small></small></article>
       </section>
     </main>
@@ -407,6 +407,20 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <p class="bot-connect-note" id="messengerPlaceholderStatus">اتصال این پیام‌رسان هنوز پیاده‌سازی نشده است. در مرحله بعد، روش رسمی اتصال و دریافت پیام را اضافه می‌کنیم.</p>
         <button class="secondary-btn" id="backToPishghadamButton" type="button">بازگشت به پیشقدم</button>
       </section>
+    </main>
+    <main class="bot-connect-main" id="baleConnectMain" style="display:none">
+      <div class="bot-connect-header"><div><p class="eyebrow">اتصال مستقیم به بله</p><h2>اتصال ربات بله به DOC</h2><p>توکن بازوی بله را وارد کن تا DOC آن را با API رسمی بله بررسی کند و دریافت پیام و پاسخ‌گویی هوشمند را فعال کند.</p></div><span class="rubika-mark">🔌</span></div>
+      <section class="bot-connect-card">
+        <form id="baleConnectForm" class="bot-connect-form">
+          <label for="baleTokenInput">توکن ربات بله</label>
+          <input id="baleTokenInput" type="password" placeholder="توکن دریافتی از بازوی پدر (BotFather) را وارد کن" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" required>
+          <button class="primary-btn" id="baleConnectButton" type="submit">🔍 بررسی و اتصال ربات بله</button>
+        </form>
+        <div class="bot-connection-status" id="baleConnectionStatus" aria-live="polite">وضعیت اتصال هنوز بررسی نشده است.</div>
+        <button class="secondary-btn" id="baleDisconnectButton" type="button" disabled>قطع اتصال ربات بله</button>
+        <button class="secondary-btn" id="backFromBaleButton" type="button">بازگشت به پیشقدم</button>
+      </section>
+      <p class="bot-connect-note">توکن فقط به سرور ارسال می‌شود و به‌صورت رمزگذاری‌شده در پایگاه داده نگهداری می‌شود. ربات را به گروه اضافه کن و دسترسی لازم را بده. برای پاسخ‌گویی، اشتراک ویژه و کلید هوش مصنوعی سرور لازم است.</p>
     </main>
     <main class="rubika-main" id="rubikaMain" style="display:none">
       <div class="rubika-main-header">
@@ -670,12 +684,14 @@ function switchSection(section){
   const pishghadamActive=section==="pishghadam";
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
-  const placeholderActive=section==="bale" || section==="soroush";
+  const baleActive=section==="bale";
+  const placeholderActive=section==="soroush";
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
   document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
+  document.getElementById("baleConnectMain").style.display=baleActive?"flex":"none";
   document.getElementById("messengerPlaceholderMain").style.display=placeholderActive?"flex":"none";
   if(placeholderActive){
     const isBale=section==="bale";
@@ -696,6 +712,7 @@ function switchSection(section){
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
   if(connectActive) refreshRubikaConnectionStatus();
+  if(baleActive) refreshBaleConnectionStatus();
   if(billingActive) refreshBillingStatus();
 }
 
@@ -834,6 +851,49 @@ document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   });
 });
 document.getElementById("rubikaSummarizeButton").addEventListener("click",summarizeSelectedRubikaConversation);
+
+async function refreshBaleConnectionStatus(){
+  const status=document.getElementById("baleConnectionStatus");
+  const disconnect=document.getElementById("baleDisconnectButton");
+  status.textContent="در حال بررسی وضعیت اتصال...";
+  try{
+    const data=await api("/bale/status");
+    if(data.connected){
+      status.textContent="✅ ربات بله متصل است: "+(data.bot?.title||"ربات بله")+(data.bot?.username?" (@"+data.bot.username+")":"")+"\\nدریافت پیام و پاسخ‌گویی هوشمند فعال است.";
+      disconnect.disabled=false;
+    }else{
+      status.textContent=data.error?"⚠️ اتصال فعال نیست: "+data.error:"هنوز ربات بله‌ای متصل نشده است. توکن بازوی بله را وارد کن.";
+      disconnect.disabled=true;
+    }
+  }catch(error){status.textContent="❌ "+(error.message||"بررسی اتصال بله ناموفق بود.");disconnect.disabled=true;}
+}
+document.getElementById("baleConnectForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!billingState.premium){switchSection("billing");return;}
+  const input=document.getElementById("baleTokenInput");
+  const button=document.getElementById("baleConnectButton");
+  const status=document.getElementById("baleConnectionStatus");
+  const token=input.value.trim();
+  if(!token){status.textContent="ابتدا توکن ربات بله را وارد کن.";return;}
+  button.disabled=true;button.textContent="⏳ در حال بررسی توکن...";
+  status.textContent="در حال ارتباط امن با API بله و بررسی توکن...";
+  try{
+    const data=await api("/bale/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+    input.value="";
+    status.textContent="✅ توکن معتبر بود و ربات بله وصل شد: "+(data.bot?.title||"ربات بله")+(data.bot?.username?" (@"+data.bot.username+")":"")+"\\nاز این پس DOC پیام‌های متنی دریافتی را بررسی می‌کند و پاسخ هوشمند می‌دهد.";
+    document.getElementById("baleDisconnectButton").disabled=false;
+  }catch(error){input.value="";status.textContent="❌ "+(error.message||"اتصال ربات بله ناموفق بود.")+"\\nتوکن پاک شد؛ در صورت نیاز آن را دوباره وارد کن.";}
+  finally{button.disabled=false;button.textContent="🔍 بررسی و اتصال ربات بله";}
+});
+document.getElementById("baleDisconnectButton").addEventListener("click",async()=>{
+  if(!confirm("اتصال ربات بله قطع شود؟"))return;
+  const status=document.getElementById("baleConnectionStatus");
+  const button=document.getElementById("baleDisconnectButton");
+  button.disabled=true;status.textContent="در حال قطع اتصال...";
+  try{await api("/bale/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});status.textContent="اتصال ربات بله قطع شد.";}
+  catch(error){status.textContent="❌ "+(error.message||"قطع اتصال ناموفق بود.");button.disabled=false;}
+});
+document.getElementById("backFromBaleButton").addEventListener("click",()=>switchSection("pishghadam"));
 
 async function refreshRubikaConnectionStatus(){
   const status=document.getElementById("rubikaConnectionStatus");

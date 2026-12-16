@@ -58,8 +58,8 @@ function createSession(username) {
   const expires = Date.now() + SESSION_DURATION;
   // Encode the username so dots or other punctuation cannot break cookie parsing.
   const encodedUsername = Buffer.from(username, "utf8").toString("base64url");
-  const payload = `${encodedUsername}.${expires}`;
-  return `${payload}.${sign(payload)`;
+  const payload = encodedUsername + "." + expires;
+  return payload + "." + sign(payload);
 }
 
 function isAuthenticated(req) {
@@ -85,7 +85,7 @@ function isAuthenticated(req) {
   } catch {
     return false;
   }
-  const payload = `${encodedUsername}.${expires}`;
+  const payload = encodedUsername + "." + expires;
 
   if (username !== USERNAME) return false;
   if (!Number.isFinite(Number(expires))) return false;

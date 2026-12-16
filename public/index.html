@@ -157,7 +157,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 }
 .workspace > .chat-main,
 .workspace > .rubika-main,
-.workspace > .bot-connect-main{
+.workspace > .bot-connect-main,
+.workspace > .billing-main{
   order:1 !important;
   flex:1 1 0 !important;
   width:auto !important;
@@ -182,7 +183,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
   .workspace > .sidebar,
   .workspace > .chat-main,
   .workspace > .rubika-main,
-.workspace > .bot-connect-main{
+.workspace > .bot-connect-main,
+.workspace > .billing-main{
     order:initial !important;
     flex:initial !important;
     width:100% !important;
@@ -202,6 +204,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 .bot-connection-status{padding:13px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.9;white-space:pre-wrap}
 .bot-connect-note{font-size:11px;line-height:2;color:var(--muted);margin:0}
 @media(max-width:760px){.bot-connect-main{padding:18px 12px}.bot-connect-card{padding:15px}.bot-connect-header{align-items:flex-start}.bot-connect-form .primary-btn{width:100%}}
+
+.billing-main{padding:clamp(18px,4vw,48px);min-width:0;display:flex;flex-direction:column;gap:20px;width:100%;max-width:900px;margin:auto}
+.billing-header h2{font-size:clamp(21px,3vw,29px);margin:7px 0}
+.billing-header p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+.billing-card{max-width:560px;width:100%;margin:0 auto;padding:26px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);display:grid;justify-items:center;gap:13px;text-align:center}
+.billing-plan-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;font-size:26px;background:linear-gradient(135deg,var(--blue),var(--purple))}
+.billing-card h3{margin:0;font-size:18px}
+.billing-price{font-size:26px;font-weight:bold}
+.billing-features{display:grid;gap:9px;text-align:right;font-size:12px;line-height:1.8;color:var(--muted);width:100%;padding:12px 0}
+.billing-status{font-size:12px;line-height:1.9;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel);width:100%;white-space:pre-wrap}
+.billing-buy-btn{width:100%;max-width:320px}
+.billing-footnote,.billing-security-note{font-size:11px;line-height:2;color:var(--muted);text-align:center;margin:0}
+@media(max-width:760px){.billing-main{padding:18px 12px}.billing-card{padding:18px}.billing-price{font-size:23px}}
 
 </style>
 </head>
@@ -227,8 +242,9 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
     <aside class="sidebar">
       <div class="section-nav">
         <button class="section-nav-btn active" id="aiSectionButton" type="button">🤖 هوش مصنوعی DOC</button>
-        <button class="section-nav-btn" id="rubikaSectionButton" type="button">📝 خلاصه‌ساز روبیکا</button>
-        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🔌 اتصال ربات روبیکا</button>
+        <button class="section-nav-btn" id="rubikaSectionButton" type="button">🔒 خلاصه‌ساز روبیکا</button>
+        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🔒 اتصال ربات روبیکا</button>
+        <button class="section-nav-btn" id="billingSectionButton" type="button">⭐ خرید اشتراک ویژه</button>
       </div>
 
       <div class="ai-sidebar-content" id="aiSidebarContent">
@@ -313,6 +329,27 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
       </section>
       <p class="bot-connect-note">نکته امنیتی: توکن فقط به سرور ارسال می‌شود، در مرورگر ذخیره نمی‌شود و پس از تأیید، به‌صورت رمزگذاری‌شده در پایگاه داده نگهداری می‌شود. توکن را در پیام یا چت عمومی نفرست.</p>
     </main>
+    <main class="billing-main" id="billingMain" style="display:none">
+      <div class="billing-header">
+        <p class="eyebrow">امکانات ویژه DOC</p>
+        <h2>اشتراک ویژه DOC</h2>
+        <p>با خرید اشتراک ۳۰ روزه، خلاصه‌ساز گفتگوهای روبیکا و اتصال ربات روبیکا برای حساب فعلی فعال می‌شوند.</p>
+      </div>
+      <section class="billing-card">
+        <div class="billing-plan-icon">⭐</div>
+        <h3>اشتراک ویژه ۳۰ روزه</h3>
+        <div class="billing-price" id="billingPriceText">مبلغ اشتراک در حال دریافت...</div>
+        <div class="billing-features">
+          <div>✓ خلاصه‌سازی هوشمند گفتگوهای روبیکا</div>
+          <div>✓ اتصال ربات روبیکا به DOC</div>
+          <div>✓ تمدید ۳۰ روزه از پایان اشتراک فعلی</div>
+        </div>
+        <div class="billing-status" id="billingStatusText" aria-live="polite">در حال بررسی وضعیت اشتراک...</div>
+        <button class="primary-btn billing-buy-btn" id="startPremiumPaymentButton" type="button">پرداخت با زرین‌پال</button>
+        <div class="billing-footnote" id="billingConfigNote">پرداخت پس از تأیید زرین‌پال فعال می‌شود.</div>
+      </section>
+      <p class="billing-security-note">پرداخت از سمت سرور تأیید می‌شود و فقط پس از تأیید موفق، اشتراک فعال خواهد شد.</p>
+    </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
 </section>
@@ -382,6 +419,7 @@ async function createConversation(){
   await refreshConversations();await selectConversation(data.conversation.id);
 }
 async function loadWorkspace(){
+  await refreshBillingStatus();
   await refreshConversations();
   if(!conversations.length){await createConversation();return}
   await selectConversation(conversations[0].id);
@@ -451,22 +489,31 @@ let rubikaConversations=[];
 let selectedRubikaChatId=null;
 
 function switchSection(section){
+  if(["rubika","connect"].includes(section) && !billingState.premium){
+    section="billing";
+    document.getElementById("billingStatusText").textContent=
+      "🔒 این قابلیت ویژه است. برای فعال‌سازی، اشتراک ۳۰ روزه را تهیه کن.";
+  }
   activeSection=section;
   const aiActive=section==="ai";
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
+  const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
   document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
+  document.getElementById("billingMain").style.display=billingActive?"flex":"none";
   document.getElementById("aiSidebarContent").style.display=aiActive?"flex":"none";
   document.getElementById("rubikaSidebarContent").style.display=rubikaActive?"flex":"none";
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
   document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
   document.getElementById("rubikaConnectSectionButton").classList.toggle("active",connectActive);
+  document.getElementById("billingSectionButton").classList.toggle("active",billingActive);
   if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
   if(connectActive) refreshRubikaConnectionStatus();
+  if(billingActive) refreshBillingStatus();
 }
 
 function renderRubikaConversations(){
@@ -537,9 +584,64 @@ async function summarizeSelectedRubikaConversation(){
   }
 }
 
+let billingState={premium:false,configured:false,priceToman:null,expiresAt:null};
+
+async function refreshBillingStatus(){
+  const price=document.getElementById("billingPriceText");
+  const status=document.getElementById("billingStatusText");
+  const note=document.getElementById("billingConfigNote");
+  const buy=document.getElementById("startPremiumPaymentButton");
+  try{
+    const data=await api("/billing/status");
+    billingState=data;
+    price.textContent=data.priceToman
+      ? Number(data.priceToman).toLocaleString("fa-IR")+" تومان"
+      : "قیمت هنوز تنظیم نشده است";
+    if(data.premium){
+      const expiry=data.expiresAt?new Date(data.expiresAt).toLocaleString("fa-IR"):"";
+      status.textContent="✅ اشتراک ویژه فعال است."+(expiry?"\\nاعتبار تا: "+expiry:"");
+      buy.textContent="تمدید اشتراک با زرین‌پال";
+    }else{
+      status.textContent="🔒 اشتراک ویژه فعال نیست. با خرید اشتراک، دو قابلیت روبیکا باز می‌شوند.";
+      buy.textContent="پرداخت با زرین‌پال";
+    }
+    if(data.configured){
+      note.textContent=data.sandbox
+        ?"حالت آزمایشی زرین‌پال فعال است؛ پرداخت آزمایشی پول واقعی جابه‌جا نمی‌کند."
+        :"درگاه زرین‌پال برای پرداخت واقعی پیکربندی شده است.";
+    }else{
+      note.textContent="پرداخت هنوز فعال نشده است؛ مدیر سایت باید ZARINPAL_MERCHANT_ID و PREMIUM_30D_PRICE_TOMAN را در تنظیمات محیطی سرور ثبت کند.";
+    }
+    buy.disabled=!data.configured;
+  }catch(error){
+    status.textContent="❌ "+(error.message||"وضعیت اشتراک دریافت نشد.");
+    buy.disabled=true;
+  }
+}
+
+document.getElementById("startPremiumPaymentButton").addEventListener("click",async()=>{
+  const button=document.getElementById("startPremiumPaymentButton");
+  const status=document.getElementById("billingStatusText");
+  button.disabled=true;
+  button.textContent="⏳ در حال ایجاد پرداخت...";
+  try{
+    const data=await api("/billing/create",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({})
+    });
+    window.location.href=data.paymentUrl;
+  }catch(error){
+    status.textContent="❌ "+(error.message||"ساخت درخواست پرداخت ناموفق بود.");
+    button.disabled=false;
+    button.textContent="پرداخت با زرین‌پال";
+  }
+});
+
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
+document.getElementById("billingSectionButton").addEventListener("click",()=>switchSection("billing"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
@@ -625,6 +727,17 @@ async function initializeLogin(){
     if(response.ok){
       showChat();
       await loadWorkspace();
+      const billingResult=new URLSearchParams(window.location.search).get("billing");
+      if(billingResult==="success"){
+        await refreshBillingStatus();
+        switchSection("billing");
+        document.getElementById("billingStatusText").textContent="✅ پرداخت با موفقیت تأیید شد و اشتراک فعال شد.";
+        window.history.replaceState({}, "", "/");
+      }else if(billingResult==="failed"){
+        switchSection("billing");
+        document.getElementById("billingStatusText").textContent="پرداخت کامل نشد یا قابل تأیید نبود. در صورت کسر وجه، پیگیری از درگاه انجام شود.";
+        window.history.replaceState({}, "", "/");
+      }
       return;
     }
   }catch(error){}

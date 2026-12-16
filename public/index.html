@@ -113,6 +113,14 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 .pishghadam-subscription-notice{margin:20px auto 0;max-width:760px;padding:16px 18px;border:1px solid #d6a63b66;border-radius:18px;background:linear-gradient(135deg,#d6a63b18,#8e6ad018);display:grid;gap:10px;justify-items:center}
 .pishghadam-subscription-notice p{margin:0;color:var(--text);font-size:13px;line-height:2}
 .pishghadam-subscription-notice .primary-btn{max-width:260px;width:100%}
+.pishghadam-logo-marquee{width:100%;overflow:hidden;padding:18px 0;border:1px solid var(--border);border-radius:20px;background:var(--panel2)}
+.pishghadam-logo-track{display:flex;width:max-content;direction:ltr;animation:pishghadam-scroll-right 22s linear infinite}
+.pishghadam-logo-marquee:hover .pishghadam-logo-track{animation-play-state:paused}
+.pishghadam-logo-set{display:flex;align-items:center;gap:46px;padding:0 23px}
+.pishghadam-logo-set img{width:86px;height:86px;object-fit:contain;border-radius:20px;background:#fff;padding:7px;box-shadow:0 8px 22px #00000018;flex:none}
+@keyframes pishghadam-scroll-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.pishghadam-logo-track{animation:none}}
+
 .pishghadam-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pishghadam-feature-card{padding:24px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pishghadam-app-logo{width:88px;height:88px;object-fit:contain;border-radius:20px;background:#fff;padding:7px;box-shadow:0 8px 22px #00000018}.pishghadam-feature-card h3{margin:0;font-size:17px}.pishghadam-feature-card p{flex:1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:2}
@@ -397,10 +405,19 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <button class="primary-btn" id="pishghadamBuySubscriptionButton" type="button">👑 خرید اشتراک</button>
         </div>
       </section>
-      <section class="pishghadam-feature-grid">
-        <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="آیکون رنگارنگ اپلیکیشن روبیکا" loading="lazy"><h3>ربات روبیکا</h3><p>اتصال ربات روبیکا به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="rubikaConnectSectionButton" type="button" onclick="(function(){['chatMain','pishghadamMain','rubikaMain','baleConnectMain','messengerPlaceholderMain','billingMain','plansMain'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});var target=document.getElementById('botConnectMain');if(target)target.style.display='flex';var ai=document.getElementById('aiSidebarContent');if(ai)ai.style.display='none';var side=document.getElementById('rubikaSidebarContent');if(side)side.style.display='none';window.location.hash='rubika-connect';})()">اتصال ربات روبیکا</button></article>
-        <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="لوگوی اپلیکیشن بله" loading="lazy"><h3>ربات بله</h3><p>اتصال ربات بله به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="baleConnectSectionButton" type="button">اتصال ربات بله</button></article>
-        <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="لوگوی اپلیکیشن سروش پلاس" loading="lazy"><h3>ربات سروش</h3><p>بخش اتصال ربات سروش به DOC؛ آماده‌سازی اتصال در مرحله بعد انجام می‌شود.</p><button class="primary-btn" id="soroushConnectSectionButton" type="button">اتصال ربات سروش</button><small></small></article>
+      <section class="pishghadam-logo-marquee" aria-label="لوگوهای پیام‌رسان‌ها">
+        <div class="pishghadam-logo-track">
+          <div class="pishghadam-logo-set">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="روبیکا" loading="lazy">
+            <img src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="بله" loading="lazy">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="سروش پلاس" loading="lazy">
+          </div>
+          <div class="pishghadam-logo-set" aria-hidden="true">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="" loading="lazy">
+            <img src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="" loading="lazy">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="" loading="lazy">
+          </div>
+        </div>
       </section>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
@@ -700,9 +717,9 @@ function switchSection(section){
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
   if(pishghadamActive){
     const notice=document.getElementById("pishghadamSubscriptionNotice");
-    notice.style.display="none";
+    notice.style.display="grid";
     refreshBillingStatus().then(()=>{
-      notice.style.display=(!billingState.premium && currentUser?.isAdmin!==true)?"grid":"none";
+      notice.style.display=(!billingState.premium || currentUser?.isAdmin===true)?"grid":"none";
     });
   }
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
@@ -723,7 +740,7 @@ function switchSection(section){
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
   document.getElementById("pishghadamSectionButton").classList.toggle("active",pishghadamActive);
   document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
-  document.getElementById("rubikaConnectSectionButton").classList.toggle("active",connectActive);
+  document.getElementById("rubikaConnectSectionButton")?.classList.toggle("active",connectActive);
   if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
@@ -858,9 +875,9 @@ document.getElementById("aiSectionButton").addEventListener("click",()=>switchSe
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("pishghadamBuySubscriptionButton").addEventListener("click",()=>switchSection("billing"));
 document.getElementById("rubikaSectionButton")?.addEventListener("click",()=>switchSection("rubika"));
-document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
-document.getElementById("baleConnectSectionButton").addEventListener("click",()=>switchSection("bale"));
-document.getElementById("soroushConnectSectionButton").addEventListener("click",()=>switchSection("soroush"));
+document.getElementById("rubikaConnectSectionButton")?.addEventListener("click",()=>switchSection("connect"));
+document.getElementById("baleConnectSectionButton")?.addEventListener("click",()=>switchSection("bale"));
+document.getElementById("soroushConnectSectionButton")?.addEventListener("click",()=>switchSection("soroush"));
 document.getElementById("backToPishghadamButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{

@@ -62,48 +62,36 @@ function createSession(username) {
   return payload + "." + sign(payload);
 }
 
-function isAuthenticated(req) {
+function sessionUsername(req) {
   const cookie = req.headers.cookie || "";
   const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
-
-  if (!match) return false;
-
-  let token;
-  try {
-    token = decodeURIComponent(match[1]);
-  } catch {
-    return false;
-  }
-
-  const parts = token.split(".");
-  if (parts.length !== 3) return false;
-
+  if (!match) return null;
+  let token; try { token = decodeURIComponent(match[1]); } catch { return null; }
+  const parts = token.split("."); if (parts.length !== 3) return null;
   const [encodedUsername, expires, signature] = parts;
-  let username;
-  try {
-    username = Buffer.from(encodedUsername, "base64url").toString("utf8");
-  } catch {
-    return false;
-  }
+  let username; try { username = Buffer.from(encodedUsername, "base64url").toString("utf8"); } catch { return null; }
   const payload = encodedUsername + "." + expires;
-
-  if (username !== USERNAME) return false;
-  if (!Number.isFinite(Number(expires))) return false;
-  if (Number(expires) < Date.now()) return false;
-
-  const expected = sign(payload);
-  const a = Buffer.from(signature);
-  const b = Buffer.from(expected);
-
-  return a.length === b.length &&
-    crypto.timingSafeEqual(a, b);
+  if (!username || !Number.isFinite(Number(expires)) || Number(expires) < Date.now()) return null;
+  const expected = sign(payload); const a = Buffer.from(signature); const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? username : null;
 }
 
-function requireLogin(req, res, next) {
-  if (!isAuthenticated(req)) {
-    return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
+async function requireLogin(req, res, next) {
+  const username = sessionUsername(req);
+  if (!username) return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
+  req.username = username;
+  try {
+    if (username === USERNAME) req.displayName = "محمدرضا مقبولی";
+    else {
+      const result = await db.query("SELECT display_name FROM doc_users WHERE username = $1", [username]);
+      if (!result.rows.length) return res.status(401).json({ error: "حساب کاربری پیدا نشد؛ دوباره وارد شو." });
+      req.displayName = result.rows[0].display_name;
+    }
+    next();
+  } catch (error) {
+    console.error("Session user lookup failed:", error.message);
+    res.status(500).json({ error: "بررسی حساب کاربری ناموفق بود." });
   }
-  next();
 }
 
 async function requirePremium(req, res, next) {
@@ -111,7 +99,7 @@ async function requirePremium(req, res, next) {
   try {
     const result = await db.query(
       "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
-      [BILLING_USER_KEY]
+      [req.username]
     );
     const expiresAt = result.rows[0]?.expires_at;
     if (!expiresAt || new Date(expiresAt).getTime() <= Date.now()) {
@@ -206,14 +194,18 @@ async function inspectRubikaToken(token) {
 async function initializeDatabase() {
   if (!db) throw new Error("DATABASE_URL در تنظیمات سرور تعریف نشده است.");
 
+  await db.query("CREATE TABLE IF NOT EXISTS doc_users (id BIGSERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_conversations (
       id BIGSERIAL PRIMARY KEY,
       title TEXT NOT NULL DEFAULT 'گفتگوی جدید',
+      owner_username TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await db.query("ALTER TABLE doc_conversations ADD COLUMN IF NOT EXISTS owner_username TEXT");
+  if (USERNAME) await db.query("UPDATE doc_conversations SET owner_username = $1 WHERE owner_username IS NULL", [USERNAME]);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_settings (
@@ -295,7 +287,8 @@ async function initializeDatabase() {
   `);
 
   const existing = await db.query(
-    "SELECT id FROM doc_conversations ORDER BY id ASC LIMIT 1"
+    "SELECT id FROM doc_conversations WHERE owner_username = $1 ORDER BY id ASC LIMIT 1",
+    [USERNAME || "doc-main"]
   );
 
   let defaultConversationId;
@@ -303,8 +296,8 @@ async function initializeDatabase() {
     defaultConversationId = existing.rows[0].id;
   } else {
     const created = await db.query(
-      "INSERT INTO doc_conversations (title) VALUES ($1) RETURNING id",
-      ["گفتگوی قبلی"]
+      "INSERT INTO doc_conversations (title, owner_username) VALUES ($1, $2) RETURNING id",
+      ["گفتگوی قبلی", USERNAME || "doc-main"]
     );
     defaultConversationId = created.rows[0].id;
   }
@@ -701,44 +694,55 @@ app.post("/rubika/conversations/:chatId/summary", requireLogin, requirePremium, 
   }
 });
 
-app.post("/login", (req, res) => {
-  if (!USERNAME || !PASSWORD || !SESSION_SECRET) {
-    return res.status(500).json({ error: "تنظیمات امنیتی سرور کامل نیست." });
+function setLoginCookie(res, username) {
+  res.cookie(COOKIE_NAME, createSession(username), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", maxAge: SESSION_DURATION, path: "/" });
+}
+function hashUserPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return salt + ":" + crypto.scryptSync(password, salt, 64).toString("hex");
+}
+function verifyUserPassword(password, stored) {
+  const [salt, expectedHex] = String(stored || "").split(":");
+  if (!salt || !expectedHex) return false;
+  const expected = Buffer.from(expectedHex, "hex"); const actual = crypto.scryptSync(password, salt, 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+app.post("/register", async (req, res) => {
+  if (!db || !SESSION_SECRET) return res.status(503).json({ error: "ثبت‌نام فعلاً در دسترس نیست." });
+  const { displayName, username, password, confirmPassword } = req.body || {};
+  if (typeof displayName !== "string" || displayName.trim().length < 2 || displayName.trim().length > 80) return res.status(400).json({ error: "نام و نام خانوادگی باید بین ۲ تا ۸۰ نویسه باشد." });
+  if (typeof username !== "string" || !/^[a-zA-Z0-9_]{3,32}$/.test(username.trim())) return res.status(400).json({ error: "نام کاربری باید ۳ تا ۳۲ حرف انگلیسی، عدد یا زیرخط باشد." });
+  if (typeof password !== "string" || password.length < 8 || password.length > 200) return res.status(400).json({ error: "رمز عبور باید حداقل ۸ نویسه باشد." });
+  if (password !== confirmPassword) return res.status(400).json({ error: "تکرار رمز عبور با رمز اصلی یکسان نیست." });
+  const cleanUsername = username.trim().toLowerCase();
+  if (cleanUsername === String(USERNAME || "").toLowerCase()) return res.status(409).json({ error: "این نام کاربری قبلاً استفاده شده است." });
+  try {
+    const result = await db.query("INSERT INTO doc_users (username, display_name, password_hash) VALUES ($1, $2, $3) RETURNING username, display_name", [cleanUsername, displayName.trim(), hashUserPassword(password)]);
+    setLoginCookie(res, result.rows[0].username); res.status(201).json({ success: true, user: result.rows[0] });
+  } catch (error) {
+    if (error.code === "23505") return res.status(409).json({ error: "این نام کاربری قبلاً ثبت شده است." });
+    console.error("Registration error:", error.message); res.status(500).json({ error: "ثبت‌نام انجام نشد؛ دوباره تلاش کن." });
   }
-
-  const { username, password } = req.body || {};
-  if (
-    typeof username !== "string" ||
-    typeof password !== "string" ||
-    username.length > 100 ||
-    password.length > 200
-  ) {
-    return res.status(400).json({ error: "اطلاعات ورود معتبر نیست." });
-  }
-
-  const userOK = username === USERNAME;
-  const submitted = Buffer.from(password);
-  const correct = Buffer.from(PASSWORD);
-  const passwordOK = submitted.length === correct.length &&
-    crypto.timingSafeEqual(submitted, correct);
-
-  if (!userOK || !passwordOK) {
-    return res.status(401).json({ error: "نام کاربری یا رمز عبور اشتباه است." });
-  }
-
-  const token = createSession(USERNAME);
-  res.cookie(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: SESSION_DURATION,
-    path: "/"
-  });
-  res.json({ success: true });
 });
-
+app.post("/login", async (req, res) => {
+  if (!SESSION_SECRET) return res.status(500).json({ error: "تنظیمات امنیتی سرور کامل نیست." });
+  const { username, password } = req.body || {};
+  if (typeof username !== "string" || typeof password !== "string" || username.length > 100 || password.length > 200) return res.status(400).json({ error: "اطلاعات ورود معتبر نیست." });
+  try {
+    const cleanUsername = username.trim().toLowerCase(); let valid = false; let displayName = cleanUsername;
+    if (USERNAME && PASSWORD && cleanUsername === String(USERNAME).toLowerCase()) {
+      const submitted = Buffer.from(password); const correct = Buffer.from(PASSWORD);
+      valid = submitted.length === correct.length && crypto.timingSafeEqual(submitted, correct); displayName = "محمدرضا مقبولی";
+    } else {
+      const result = await db.query("SELECT username, display_name, password_hash FROM doc_users WHERE username = $1", [cleanUsername]);
+      if (result.rows.length) { valid = verifyUserPassword(password, result.rows[0].password_hash); displayName = result.rows[0].display_name; }
+    }
+    if (!valid) return res.status(401).json({ error: "نام کاربری یا رمز عبور اشتباه است." });
+    setLoginCookie(res, cleanUsername); res.json({ success: true, user: { username: cleanUsername, displayName } });
+  } catch (error) { console.error("Login error:", error.message); res.status(500).json({ error: "ورود انجام نشد؛ دوباره تلاش کن." }); }
+});
 app.get("/me", requireLogin, (req, res) => {
-  res.json({ authenticated: true });
+  res.json({ authenticated: true, user: { username: req.username, displayName: req.displayName } });
 });
 
 app.post("/logout", (req, res) => {
@@ -759,9 +763,10 @@ app.get("/conversations", requireLogin, async (req, res) => {
         COUNT(m.id)::int AS message_count
       FROM doc_conversations c
       LEFT JOIN doc_messages m ON m.conversation_id = c.id
+      WHERE c.owner_username = $1
       GROUP BY c.id
       ORDER BY c.updated_at DESC, c.id DESC
-    `);
+    `, [req.username]);
     res.json({ conversations: result.rows });
   } catch (error) {
     console.error("List conversations error:", error.message);
@@ -773,8 +778,8 @@ app.get("/conversations", requireLogin, async (req, res) => {
 app.post("/conversations", requireLogin, async (req, res) => {
   try {
     const result = await db.query(
-      "INSERT INTO doc_conversations (title) VALUES ($1) RETURNING id, title, created_at, updated_at",
-      ["گفتگوی جدید"]
+      "INSERT INTO doc_conversations (title, owner_username) VALUES ($1, $2) RETURNING id, title, created_at, updated_at",
+      ["گفتگوی جدید", req.username]
     );
     res.status(201).json({ conversation: result.rows[0] });
   } catch (error) {
@@ -790,8 +795,8 @@ app.get("/conversations/:id/messages", requireLogin, async (req, res) => {
       return res.status(400).json({ error: "شناسهٔ گفتگو معتبر نیست." });
     }
     const conversation = await db.query(
-      "SELECT id FROM doc_conversations WHERE id = $1",
-      [req.params.id]
+      "SELECT id FROM doc_conversations WHERE id = $1 AND owner_username = $2",
+      [req.params.id, req.username]
     );
     if (!conversation.rows.length) {
       return res.status(404).json({ error: "این گفتگو پیدا نشد." });
@@ -818,8 +823,8 @@ app.patch("/conversations/:id", requireLogin, async (req, res) => {
       return res.status(400).json({ error: "عنوان باید بین ۱ تا ۸۰ نویسه باشد." });
     }
     const result = await db.query(
-      "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2 RETURNING id, title, created_at, updated_at",
-      [title.trim(), req.params.id]
+      "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2 AND owner_username = $3 RETURNING id, title, created_at, updated_at",
+      [title.trim(), req.params.id, req.username]
     );
     if (!result.rows.length) {
       return res.status(404).json({ error: "این گفتگو پیدا نشد." });
@@ -838,8 +843,8 @@ app.delete("/conversations/:id", requireLogin, async (req, res) => {
       return res.status(400).json({ error: "شناسهٔ گفتگو معتبر نیست." });
     }
     const result = await db.query(
-      "DELETE FROM doc_conversations WHERE id = $1 RETURNING id",
-      [req.params.id]
+      "DELETE FROM doc_conversations WHERE id = $1 AND owner_username = $2 RETURNING id",
+      [req.params.id, req.username]
     );
     if (!result.rows.length) {
       return res.status(404).json({ error: "این گفتگو پیدا نشد." });
@@ -904,8 +909,8 @@ app.post("/chat", requireLogin, async (req, res) => {
     }
 
     const conversationResult = await db.query(
-      "SELECT id, title FROM doc_conversations WHERE id = $1",
-      [conversationId]
+      "SELECT id, title FROM doc_conversations WHERE id = $1 AND owner_username = $2",
+      [conversationId, req.username]
     );
     if (!conversationResult.rows.length) {
       return res.status(404).json({ error: "این گفتگو پیدا نشد؛ یک گفتگوی جدید بساز." });
@@ -926,6 +931,7 @@ app.post("/chat", requireLogin, async (req, res) => {
          SELECT c.id, c.title, c.updated_at
          FROM doc_conversations c
          WHERE c.id <> $1
+           AND c.owner_username = $2
            AND EXISTS (SELECT 1 FROM doc_messages dm WHERE dm.conversation_id = c.id)
          ORDER BY c.updated_at DESC
          LIMIT 3
@@ -941,7 +947,7 @@ app.post("/chat", requireLogin, async (req, res) => {
          LIMIT 6
        ) m
        ORDER BY rc.updated_at DESC, m.id ASC`,
-      [conversationId]
+      [conversationId, req.username]
     );
 
     const previousConversationGroups = new Map();
@@ -1072,13 +1078,13 @@ app.post("/chat", requireLogin, async (req, res) => {
         title = message.replace(/\s+/g, " ").slice(0, 38) || "گفتگوی جدید";
       }
       await db.query(
-        "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2",
-        [title, conversationId]
+        "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2 AND owner_username = $3",
+        [title, conversationId, req.username]
       );
     } else {
       await db.query(
-        "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1",
-        [conversationId]
+        "UPDATE doc_conversations SET updated_at = NOW() WHERE id = $1 AND owner_username = $2",
+        [conversationId, req.username]
       );
     }
 

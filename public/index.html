@@ -296,9 +296,15 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 .plan-category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .plan-category-tab{min-height:54px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:900;cursor:pointer}
 .plan-category-tab.active{background:linear-gradient(135deg,#6241c7,#8b5cf6);color:#fff;border-color:#a78bfa;box-shadow:0 5px 0 #39247c,0 10px 22px #0003}
-.plan-placeholders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.plan-placeholder{min-height:150px;border:2px dashed var(--border);border-radius:16px;background:var(--panel2);display:grid;place-items:center;padding:18px;color:var(--muted);text-align:center;font-size:13px}
-@media(max-width:650px){.plans-main{padding:18px 12px}.plan-category-tabs{gap:7px}.plan-category-tab{font-size:12px}.plan-placeholders{grid-template-columns:1fr}.plan-placeholder{min-height:105px}}
+.plan-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plan-card{min-height:260px;padding:20px;border:1px solid var(--border);border-radius:18px;background:linear-gradient(155deg,var(--panel2),var(--panel));display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 26px #00000014}
+.plan-card-level{font-size:21px;font-weight:900;color:var(--purple)}
+.plan-card-duration{font-size:12px;color:var(--muted);font-weight:700}
+.plan-card-features{margin:0;padding:0 18px 0 0;display:grid;gap:8px;font-size:12px;line-height:1.8}
+.plan-card-price{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);font-size:12px;font-weight:800;color:var(--muted)}
+.plan-payment-note{margin:0;padding:13px 15px;border:1px solid var(--border);border-radius:13px;background:var(--panel2);font-size:11px;line-height:1.9;color:var(--muted)}
+
+@media(max-width:650px){.plans-main{padding:18px 12px}.plan-category-tabs{gap:7px}.plan-category-tab{font-size:12px}.plan-cards{grid-template-columns:1fr}.plan-card{min-height:0}}
 
 </style>
 </head>
@@ -509,15 +515,91 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <button class="plan-category-tab" type="button" data-plan-category="monthly">ماهانه</button>
         <button class="plan-category-tab" type="button" data-plan-category="yearly">سالانه</button>
       </nav>
-      <section class="plan-placeholders" id="weeklyPlanFields">
-        <div class="plan-placeholder">جای خالی طرح هفتگی ۱</div><div class="plan-placeholder">جای خالی طرح هفتگی ۲</div><div class="plan-placeholder">جای خالی طرح هفتگی ۳</div>
-      </section>
-      <section class="plan-placeholders" id="monthlyPlanFields" style="display:none">
-        <div class="plan-placeholder">جای خالی طرح ماهانه ۱</div><div class="plan-placeholder">جای خالی طرح ماهانه ۲</div><div class="plan-placeholder">جای خالی طرح ماهانه ۳</div>
-      </section>
-      <section class="plan-placeholders" id="yearlyPlanFields" style="display:none">
-        <div class="plan-placeholder">جای خالی طرح سالانه ۱</div><div class="plan-placeholder">جای خالی طرح سالانه ۲</div><div class="plan-placeholder">جای خالی طرح سالانه ۳</div>
-      </section>
+      <section class="plan-cards" id="weeklyPlanFields"><article class="plan-card">
+          <div class="plan-card-level">ضعیف</div>
+          <div class="plan-card-duration">هفتگی</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۷ روز</li>
+            <li>سطح هوش مصنوعی: ضعیف</li>
+            <li>۵ عکس در روز</li><li>اتصال ۱ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">متوسط</div>
+          <div class="plan-card-duration">هفتگی</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۷ روز</li>
+            <li>سطح هوش مصنوعی: متوسط</li>
+            <li>۱۵ عکس در روز</li><li>نصف قدرت هوش مصنوعی DOC</li><li>اتصال ۳ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">قدرتمند</div>
+          <div class="plan-card-duration">هفتگی</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۷ روز</li>
+            <li>سطح هوش مصنوعی: قدرتمند</li>
+            <li>۲۰ عکس در روز</li><li>تمام قدرت هوش مصنوعی DOC</li><li>اتصال ۵ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article></section>
+      <section class="plan-cards" id="monthlyPlanFields" style="display:none"><article class="plan-card">
+          <div class="plan-card-level">ضعیف</div>
+          <div class="plan-card-duration">ماهانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۰ روز</li>
+            <li>سطح هوش مصنوعی: ضعیف</li>
+            <li>۵ عکس در روز</li><li>اتصال ۱ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">متوسط</div>
+          <div class="plan-card-duration">ماهانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۰ روز</li>
+            <li>سطح هوش مصنوعی: متوسط</li>
+            <li>۱۵ عکس در روز</li><li>نصف قدرت هوش مصنوعی DOC</li><li>اتصال ۳ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">قدرتمند</div>
+          <div class="plan-card-duration">ماهانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۰ روز</li>
+            <li>سطح هوش مصنوعی: قدرتمند</li>
+            <li>۲۰ عکس در روز</li><li>تمام قدرت هوش مصنوعی DOC</li><li>اتصال ۵ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article></section>
+      <section class="plan-cards" id="yearlyPlanFields" style="display:none"><article class="plan-card">
+          <div class="plan-card-level">ضعیف</div>
+          <div class="plan-card-duration">سالانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۶۵ روز</li>
+            <li>سطح هوش مصنوعی: ضعیف</li>
+            <li>۵ عکس در روز</li><li>اتصال ۱ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">متوسط</div>
+          <div class="plan-card-duration">سالانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۶۵ روز</li>
+            <li>سطح هوش مصنوعی: متوسط</li>
+            <li>۱۵ عکس در روز</li><li>نصف قدرت هوش مصنوعی DOC</li><li>اتصال ۳ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article><article class="plan-card">
+          <div class="plan-card-level">قدرتمند</div>
+          <div class="plan-card-duration">سالانه</div>
+          <ul class="plan-card-features">
+            <li>مدت اعتبار: ۳۶۵ روز</li>
+            <li>سطح هوش مصنوعی: قدرتمند</li>
+            <li>۲۰ عکس در روز</li><li>تمام قدرت هوش مصنوعی DOC</li><li>اتصال ۵ ربات</li>
+          </ul>
+          <div class="plan-card-price">قیمت به‌زودی اعلام می‌شود</div>
+        </article></section>
+      <p class="plan-payment-note">فعلاً این طرح‌ها برای نمایش آماده‌اند؛ خرید و پرداخت آنلاین پس از تعیین قیمت‌ها و پیکربندی درگاه فعال می‌شود.</p>
     </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>

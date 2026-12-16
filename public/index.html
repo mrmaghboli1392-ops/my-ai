@@ -673,7 +673,31 @@ let billingState={premium:false,configured:false,priceToman:null,expiresAt:null}
 async function refreshBillingStatus(){
   const status=document.getElementById("billingStatusText");
   const note=document.getElementById("billingConfigNote");
-  const buy=document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
+  const buy=document.getElementById("startPremiumPaymentButton");
+  try{
+    const data=await api("/billing/status");
+    billingState={
+      premium:Boolean(data.premium),
+      configured:Boolean(data.configured),
+      priceToman:data.priceToman??null,
+      expiresAt:data.expiresAt??null
+    };
+    if(billingState.premium){
+      const expiry=billingState.expiresAt?new Date(billingState.expiresAt).toLocaleDateString("fa-IR"):"";
+      status.textContent="✅ اشتراک شما فعال است."+(expiry?"\nتاریخ پایان: "+expiry:"");
+    }else{
+      status.textContent="برای استفاده از امکانات روبیکا، اشتراک ویژه تهیه کنید.";
+    }
+    note.textContent=billingState.configured
+      ?"درگاه پرداخت آماده است؛ خرید پس از انتخاب طرح انجام می‌شود."
+      :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
+    buy.textContent=billingState.premium?"مشاهده طرح‌های اشتراک":"خرید اشتراک";
+  }catch(error){
+    status.textContent="❌ دریافت وضعیت اشتراک ناموفق بود: "+(error.message||"خطای نامشخص");
+    note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
+  }
+}
+document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
   document.getElementById("billingMain").style.display="none";
   document.getElementById("plansMain").style.display="flex";
   activeSection="plans";

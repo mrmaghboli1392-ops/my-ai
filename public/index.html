@@ -94,6 +94,37 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 .active-title{font-size:12px;text-align:center;padding:0 3px 4px}
 .footer{padding:10px}
 @media(max-width:900px){.starter-prompts{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace{grid-template-columns:230px minmax(0,1fr)}}
+
+.section-nav{display:grid;gap:8px;margin-bottom:4px}
+.section-nav-btn{width:100%;text-align:right;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font-size:12px;font-weight:bold}
+.section-nav-btn.active{background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;border-color:transparent}
+.ai-sidebar-content,.rubika-sidebar-content{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.ai-actions{display:flex;gap:8px}.ai-actions button{flex:1}
+.rubika-conversation-list{display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:55vh}
+.rubika-chat-item{width:100%;text-align:right;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);display:grid;gap:5px}
+.rubika-chat-item.active{border-color:var(--blue);background:var(--panel)}
+.rubika-chat-item strong{font-size:12px}.rubika-chat-item small{font-size:10px;color:var(--muted);line-height:1.7;overflow:hidden}
+.rubika-main{padding:clamp(18px,4vw,48px);min-width:0;display:flex;flex-direction:column;gap:20px;width:100%;max-width:1100px;margin:auto}
+.rubika-main-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.rubika-main-header h2{font-size:clamp(21px,3vw,29px);margin:7px 0}
+.rubika-main-header p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+.rubika-mark{width:58px;height:58px;flex:0 0 58px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--blue),var(--purple))}
+.rubika-summary-card{padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--panel2)}
+.rubika-summary-card h3{margin:0 0 8px;font-size:17px}
+.rubika-summary-card>p{color:var(--muted);font-size:12px;line-height:1.9;margin:0 0 16px}
+.rubika-summary-output{white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;font-size:13px;margin-top:18px;padding:17px;border-radius:14px;background:var(--panel);border:1px solid var(--border);min-height:270px;color:var(--text)}
+@media(max-width:760px){
+ .section-nav{grid-template-columns:1fr 1fr}
+ .section-nav-btn{text-align:center;padding:10px 6px;font-size:11px}
+ .ai-sidebar-content,.rubika-sidebar-content{flex:initial}
+ .rubika-conversation-list{flex-direction:row;max-height:none;overflow-x:auto}
+ .rubika-chat-item{min-width:200px}
+ .ai-actions{display:flex}
+ .rubika-main{padding:18px 12px}
+ .rubika-summary-card{padding:15px}
+ .rubika-main-header{align-items:flex-start}
+ .rubika-mark{width:44px;height:44px;flex-basis:44px;font-size:22px}
+}
 @media(max-width:760px){
  .container{padding:5px}.panel{min-height:calc(100vh - 10px);border-radius:16px}
  .workspace{grid-template-columns:1fr;min-height:0}
@@ -131,18 +162,32 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
   </header>
   <div class="workspace">
     <aside class="sidebar">
-      <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
-      <div class="side-title">گفتگوهای قبلی 💬</div>
-      <div class="conversation-list" id="conversationList"></div>
-      <div class="sidebar-bottom">
-        <button class="secondary-btn" id="renameButton">✏️ تغییر نام</button>
-        <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
-        <button class="secondary-btn" id="rubikaMessagesButton">📨 پیام‌های دریافت‌شده</button>
-        <div id="rubikaMessagesResult" style="font-size:11px;line-height:1.8;color:var(--muted);max-height:180px;overflow:auto;white-space:pre-wrap" aria-live="polite"></div>
+      <div class="section-nav">
+        <button class="section-nav-btn active" id="aiSectionButton" type="button">🤖 هوش مصنوعی DOC</button>
+        <button class="section-nav-btn" id="rubikaSectionButton" type="button">📝 خلاصه‌ساز روبیکا</button>
+      </div>
+
+      <div class="ai-sidebar-content" id="aiSidebarContent">
+        <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
+        <div class="side-title">گفتگوهای قبلی 💬</div>
+        <div class="conversation-list" id="conversationList"></div>
+        <div class="ai-actions">
+          <button class="secondary-btn" id="renameButton">✏️ تغییر نام</button>
+          <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
+        </div>
+      </div>
+
+      <div class="rubika-sidebar-content" id="rubikaSidebarContent" style="display:none">
+        <div class="side-title">گفتگوهای دریافت‌شده از روبیکا</div>
+        <button class="secondary-btn" id="rubikaRefreshButton" type="button">↻ بروزرسانی فهرست</button>
+        <div class="rubika-conversation-list" id="rubikaConversationList"></div>
+      </div>
+
+      <div class="sidebar-bottom common-sidebar-bottom">
         <button class="secondary-btn logout" id="logoutButton">🚪 خروج</button>
       </div>
     </aside>
-    <main class="chat-main">
+    <main class="chat-main" id="chatMain">
       <div class="welcome">
         <div class="welcome-mark">✦</div>
         <p class="eyebrow">دستیار هوشمند شخصی تو</p>
@@ -167,6 +212,22 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
         </form>
         <div class="hint">📷 فرمت‌های JPG، PNG، WEBP و GIF · حداکثر حجم ۵ مگابایت · عکس پس از تحلیل ذخیره نمی‌شود.</div>
       </div>
+    </main>
+    <main class="rubika-main" id="rubikaMain" style="display:none">
+      <div class="rubika-main-header">
+        <div>
+          <p class="eyebrow">ابزار مدیریت گفتگوها</p>
+          <h2>خلاصه‌ساز گفتگوهای روبیکا</h2>
+          <p>یک گفتگو را از فهرست سمت راست انتخاب کن و خلاصه هوشمند آن را بساز.</p>
+        </div>
+        <span class="rubika-mark">📝</span>
+      </div>
+      <section class="rubika-summary-card">
+        <h3 id="rubikaSelectedTitle">هنوز گفتگویی انتخاب نشده است</h3>
+        <p id="rubikaSelectedMeta">برای شروع، یکی از گفتگوهای روبیکا را از فهرست سمت راست انتخاب کن.</p>
+        <button class="primary-btn" id="rubikaSummarizeButton" type="button" disabled>✨ ساخت خلاصه گفتگو</button>
+        <div class="rubika-summary-output" id="rubikaSummaryOutput" aria-live="polite">خلاصه گفتگو پس از انتخاب و فشردن دکمه، اینجا نمایش داده می‌شود.</div>
+      </section>
     </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
@@ -301,19 +362,101 @@ document.getElementById("chatForm").addEventListener("submit",async e=>{
     const c=conversations.find(x=>String(x.id)===String(activeConversationId));document.getElementById("activeTitle").textContent=c?.title||data.title||"گفتگو";
   }catch(err){loading.remove();addMessage(err.message||"ارتباط با سرور قطع شد. 📡","bot")}
 });
-document.getElementById("rubikaMessagesButton").addEventListener("click",async()=>{
-  const button=document.getElementById("rubikaMessagesButton");
-  const result=document.getElementById("rubikaMessagesResult");
-  button.disabled=true;button.textContent="⏳ در حال دریافت...";
+let activeSection="ai";
+let rubikaConversations=[];
+let selectedRubikaChatId=null;
+
+function switchSection(section){
+  activeSection=section;
+  const aiActive=section==="ai";
+  document.getElementById("chatMain").style.display=aiActive?"flex":"none";
+  document.getElementById("rubikaMain").style.display=aiActive?"none":"flex";
+  document.getElementById("aiSidebarContent").style.display=aiActive?"flex":"none";
+  document.getElementById("rubikaSidebarContent").style.display=aiActive?"none":"flex";
+  document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
+  document.getElementById("rubikaSectionButton").classList.toggle("active",!aiActive);
+  if(!aiActive) refreshRubikaConversations().catch(error=>{
+    document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
+  });
+}
+
+function renderRubikaConversations(){
+  const list=document.getElementById("rubikaConversationList");
+  list.replaceChildren();
+  if(!rubikaConversations.length){
+    const empty=document.createElement("div");
+    empty.className="side-title";
+    empty.textContent="هنوز گفتگویی از روبیکا ذخیره نشده است.";
+    list.appendChild(empty);
+    return;
+  }
+  rubikaConversations.forEach(item=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="rubika-chat-item"+(item.chat_id===selectedRubikaChatId?" active":"");
+    const title=document.createElement("strong");
+    title.textContent="گفتگو · "+String(item.chat_id).slice(0,18);
+    const preview=document.createElement("small");
+    preview.textContent=(item.message_count||0)+" پیام · "+(item.last_message||"بدون متن").slice(0,90);
+    button.append(title,preview);
+    button.addEventListener("click",()=>{
+      selectedRubikaChatId=item.chat_id;
+      renderRubikaConversations();
+      document.getElementById("rubikaSelectedTitle").textContent="خلاصه گفتگوی روبیکا";
+      const date=item.last_message_at?new Date(item.last_message_at).toLocaleString("fa-IR"):"نامشخص";
+      document.getElementById("rubikaSelectedMeta").textContent=
+        "شناسه گفتگو: "+item.chat_id+" · تعداد پیام‌های ذخیره‌شده: "+item.message_count+" · آخرین پیام: "+date;
+      document.getElementById("rubikaSummarizeButton").disabled=false;
+      document.getElementById("rubikaSummaryOutput").textContent=
+        "برای تهیه خلاصه، دکمه «ساخت خلاصه گفتگو» را بزن. خلاصه بر پایه حداکثر ۵۰ پیام آخر ساخته می‌شود.";
+    });
+    list.appendChild(button);
+  });
+}
+
+async function refreshRubikaConversations(){
+  const list=document.getElementById("rubikaConversationList");
+  list.textContent="در حال دریافت فهرست گفتگوها...";
+  const data=await api("/rubika/conversations");
+  rubikaConversations=data.conversations||[];
+  if(selectedRubikaChatId && !rubikaConversations.some(item=>item.chat_id===selectedRubikaChatId)){
+    selectedRubikaChatId=null;
+    document.getElementById("rubikaSummarizeButton").disabled=true;
+  }
+  renderRubikaConversations();
+}
+
+async function summarizeSelectedRubikaConversation(){
+  if(!selectedRubikaChatId)return;
+  const button=document.getElementById("rubikaSummarizeButton");
+  const output=document.getElementById("rubikaSummaryOutput");
+  button.disabled=true;
+  button.textContent="⏳ در حال ساخت خلاصه...";
+  output.textContent="پیام‌های گفتگو در حال بررسی هستند. کمی صبر کن...";
   try{
-    const data=await api("/rubika/messages");
-    const rows=data.messages||[];
-    result.textContent=rows.length
-      ? rows.map(m=>"💬 "+(m.message_text||"[رویداد غیرمتنی]")+"\\n"+(m.chat_id?"گروه: "+m.chat_id+" · ":"")+(m.sender_id?"فرستنده: "+m.sender_id:"")).join("\\n\\n")
-      : "هنوز پیامی از روبیکا دریافت نشده است. مطمئن شو ربات در گروه پیام را دریافت می‌کند و کمی بعد دوباره بررسی کن.";
-  }catch(error){result.textContent="❌ "+(error.message||"دریافت پیام‌ها ناموفق بود.")}
-  finally{button.disabled=false;button.textContent="📨 پیام‌های دریافت‌شده"}
+    const data=await api("/rubika/conversations/"+encodeURIComponent(selectedRubikaChatId)+"/summary",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({})
+    });
+    output.textContent=data.summary+"\\n\\n——\\nاین خلاصه بر اساس "+data.messagesUsed+" پیام آخر تهیه شده است.";
+  }catch(error){
+    output.textContent="❌ "+(error.message||"ساخت خلاصه ناموفق بود.");
+  }finally{
+    button.disabled=false;
+    button.textContent="✨ ساخت خلاصه گفتگو";
+  }
+}
+
+document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
+document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
+document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
+  refreshRubikaConversations().catch(error=>{
+    document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
+  });
 });
+document.getElementById("rubikaSummarizeButton").addEventListener("click",summarizeSelectedRubikaConversation);
+
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}
 });

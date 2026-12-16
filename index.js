@@ -94,6 +94,11 @@ async function requireLogin(req, res, next) {
   }
 }
 
+function requireMainAccount(req, res, next) {
+  if (req.username !== String(USERNAME || "").toLowerCase()) return res.status(403).json({ error: "این اتصال فعلاً فقط برای حساب اصلی DOC فعال است." });
+  next();
+}
+
 async function requirePremium(req, res, next) {
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
@@ -520,7 +525,7 @@ app.get("/status", (req, res) => {
 });
 
 /* اتصال امن ربات روبیکا */
-app.get("/rubika/status", requireLogin, async (req, res) => {
+app.get("/rubika/status", requireLogin, requireMainAccount, async (req, res) => {
   if (!activeRubikaToken) return res.json({ connected: false });
   try {
     const bot = await inspectRubikaToken(activeRubikaToken);
@@ -534,7 +539,7 @@ app.get("/rubika/status", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/rubika/connect", requireLogin, requirePremium, async (req, res) => {
+app.post("/rubika/connect", requireLogin, requireMainAccount, requirePremium, async (req, res) => {
   const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
   if (token.length < 10 || token.length > 1024) return res.status(400).json({ error: "توکن واردشده معتبر به نظر نمی‌رسد." });
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
@@ -559,7 +564,7 @@ app.post("/rubika/connect", requireLogin, requirePremium, async (req, res) => {
   }
 });
 
-app.post("/rubika/disconnect", requireLogin, requirePremium, async (req, res) => {
+app.post("/rubika/disconnect", requireLogin, requireMainAccount, requirePremium, async (req, res) => {
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
     await db.query("DELETE FROM doc_settings WHERE key = $1", [RUBIKA_TOKEN_SETTING]);
@@ -581,7 +586,7 @@ app.post("/rubika/disconnect", requireLogin, requirePremium, async (req, res) =>
 });
 
 /* دریافت آخرین پیام‌های ذخیره‌شده روبیکا؛ بدون ارسال پاسخ به گروه */
-app.get("/rubika/messages", requireLogin, async (req, res) => {
+app.get("/rubika/messages", requireLogin, requireMainAccount, async (req, res) => {
   try {
     const result = await db.query(
       `SELECT id, chat_id, event_type, sender_id, message_id, message_text, message_time, received_at
@@ -595,7 +600,7 @@ app.get("/rubika/messages", requireLogin, async (req, res) => {
 });
 
 /* فهرست گفتگوهای روبیکا که پیام‌هایشان در پایگاه داده ذخیره شده است. */
-app.get("/rubika/conversations", requireLogin, requirePremium, async (req, res) => {
+app.get("/rubika/conversations", requireLogin, requireMainAccount, requirePremium, async (req, res) => {
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
     const result = await db.query(
@@ -619,7 +624,7 @@ app.get("/rubika/conversations", requireLogin, requirePremium, async (req, res) 
 });
 
 /* ساخت خلاصه فارسی از پیام‌های ذخیره‌شده یک گفتگوی روبیکا */
-app.post("/rubika/conversations/:chatId/summary", requireLogin, requirePremium, async (req, res) => {
+app.post("/rubika/conversations/:chatId/summary", requireLogin, requireMainAccount, requirePremium, async (req, res) => {
   const chatId = req.params.chatId;
   if (typeof chatId !== "string" || !chatId.trim() || chatId.length > 512) {
     return res.status(400).json({ error: "شناسه گفتگوی روبیکا معتبر نیست." });

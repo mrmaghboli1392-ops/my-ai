@@ -746,6 +746,8 @@ document.getElementById("pishghadamSectionButton").addEventListener("click",()=>
   document.getElementById("pishghadamSectionButton").setAttribute("aria-expanded",String(!open));
   document.getElementById("aiSectionSubnav").style.display="none";
   document.getElementById("aiSectionButton").setAttribute("aria-expanded","false");
+  document.getElementById("aiSidebarContent").style.display="none";
+  document.getElementById("rubikaSidebarContent").style.display="none";
 });
 document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));

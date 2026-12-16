@@ -21,7 +21,7 @@ const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID || "";
 const ZARINPAL_SANDBOX = process.env.ZARINPAL_SANDBOX === "true";
 const PREMIUM_30D_PRICE_TOMAN = 50000;
 const APP_BASE_URL = process.env.APP_BASE_URL || "https://my-ai-yn95.onrender.com";
-const BILLING_USER_KEY = USERNAME || "doc-main";
+const BILLING_USER_KEY = String(USERNAME || "doc-main").toLowerCase();
 
 let activeRubikaToken = null;
 let rubikaBotId = null;
@@ -81,7 +81,7 @@ async function requireLogin(req, res, next) {
   if (!username) return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
   req.username = username;
   try {
-    if (username === USERNAME) req.displayName = "محمدرضا مقبولی";
+    if (username === String(USERNAME || "").toLowerCase()) req.displayName = "محمدرضا مقبولی";
     else {
       const result = await db.query("SELECT display_name FROM doc_users WHERE username = $1", [username]);
       if (!result.rows.length) return res.status(401).json({ error: "حساب کاربری پیدا نشد؛ دوباره وارد شو." });
@@ -210,7 +210,7 @@ async function initializeDatabase() {
     )
   `);
   await db.query("ALTER TABLE doc_conversations ADD COLUMN IF NOT EXISTS owner_username TEXT");
-  if (USERNAME) await db.query("UPDATE doc_conversations SET owner_username = $1 WHERE owner_username IS NULL", [USERNAME]);
+  if (USERNAME) await db.query("UPDATE doc_conversations SET owner_username = $1 WHERE owner_username IS NULL", [String(USERNAME).toLowerCase()]);
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_settings (
@@ -293,7 +293,7 @@ async function initializeDatabase() {
 
   const existing = await db.query(
     "SELECT id FROM doc_conversations WHERE owner_username = $1 ORDER BY id ASC LIMIT 1",
-    [USERNAME || "doc-main"]
+    [String(USERNAME || "doc-main").toLowerCase()]
   );
 
   let defaultConversationId;

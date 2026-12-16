@@ -17,6 +17,12 @@ const SESSION_SECRET = process.env.DOC_SESSION_SECRET;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const DATABASE_URL = process.env.DATABASE_URL;
 
+const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID || "";
+const ZARINPAL_SANDBOX = process.env.ZARINPAL_SANDBOX === "true";
+const PREMIUM_30D_PRICE_TOMAN = Number.parseInt(process.env.PREMIUM_30D_PRICE_TOMAN || "0", 10);
+const APP_BASE_URL = process.env.APP_BASE_URL || "https://my-ai-yn95.onrender.com";
+const BILLING_USER_KEY = USERNAME || "doc-main";
+
 let activeRubikaToken = null;
 let rubikaBotId = null;
 let rubikaBotName = null;
@@ -83,6 +89,38 @@ function requireLogin(req, res, next) {
     return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
   }
   next();
+}
+
+async function requirePremium(req, res, next) {
+  if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
+  try {
+    const result = await db.query(
+      "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
+      [BILLING_USER_KEY]
+    );
+    const expiresAt = result.rows[0]?.expires_at;
+    if (!expiresAt || new Date(expiresAt).getTime() <= Date.now()) {
+      return res.status(402).json({
+        code: "PREMIUM_REQUIRED",
+        error: "برای استفاده از این قابلیت، اشتراک ویژه DOC را تهیه کن."
+      });
+    }
+    req.premiumExpiresAt = expiresAt;
+    next();
+  } catch (error) {
+    console.error("Premium access check failed:", error.message);
+    res.status(500).json({ error: "بررسی اشتراک ناموفق بود." });
+  }
+}
+
+async function hasPremiumSubscription() {
+  if (!db) return false;
+  const result = await db.query(
+    "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
+    [BILLING_USER_KEY]
+  );
+  return Boolean(result.rows[0]?.expires_at &&
+    new Date(result.rows[0].expires_at).getTime() > Date.now());
 }
 
 function validId(value) {
@@ -170,6 +208,37 @@ async function initializeDatabase() {
   `);
 
   await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_subscriptions (
+      user_key TEXT PRIMARY KEY,
+      expires_at TIMESTAMPTZ NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_payments (
+      id BIGSERIAL PRIMARY KEY,
+      user_key TEXT NOT NULL,
+      amount_toman BIGINT NOT NULL,
+      amount_rial BIGINT NOT NULL,
+      duration_days INTEGER NOT NULL DEFAULT 30,
+      authority TEXT UNIQUE,
+      status TEXT NOT NULL DEFAULT 'pending'
+        CHECK (status IN ('pending', 'paid', 'failed')),
+      ref_id TEXT,
+      request_code INTEGER,
+      verify_code INTEGER,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      paid_at TIMESTAMPTZ
+    )
+  `);
+
+  await db.query(`
+    CREATE INDEX IF NOT EXISTS doc_payments_user_created_idx
+    ON doc_payments (user_key, created_at DESC)
+  `);
+
+  await db.query(`
     CREATE TABLE IF NOT EXISTS rubika_updates (
       id BIGSERIAL PRIMARY KEY,
       update_key TEXT NOT NULL UNIQUE,
@@ -243,6 +312,201 @@ async function initializeDatabase() {
   console.log("DOC database and conversations are ready.");
 }
 
+function zarinpalEndpoints() {
+  if (ZARINPAL_SANDBOX) {
+    return {
+      api: "https://sandbox.zarinpal.com/pg/v4/payment",
+      startPay: "https://sandbox.zarinpal.com/pg/StartPay/"
+    };
+  }
+  return {
+    api: "https://payment.zarinpal.com/pg/v4/payment",
+    startPay: "https://www.zarinpal.com/pg/StartPay/"
+  };
+}
+
+function billingConfigReady() {
+  return Boolean(
+    ZARINPAL_MERCHANT_ID &&
+    Number.isSafeInteger(PREMIUM_30D_PRICE_TOMAN) &&
+    PREMIUM_30D_PRICE_TOMAN >= 1000
+  );
+}
+
+app.get("/billing/status", requireLogin, async (req, res) => {
+  try {
+    const result = await db.query(
+      "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
+      [BILLING_USER_KEY]
+    );
+    const expiresAt = result.rows[0]?.expires_at || null;
+    const active = Boolean(expiresAt && new Date(expiresAt).getTime() > Date.now());
+    res.json({
+      premium: active,
+      expiresAt,
+      priceToman: PREMIUM_30D_PRICE_TOMAN > 0 ? PREMIUM_30D_PRICE_TOMAN : null,
+      configured: billingConfigReady(),
+      sandbox: ZARINPAL_SANDBOX
+    });
+  } catch (error) {
+    console.error("Billing status error:", error.message);
+    res.status(500).json({ error: "دریافت وضعیت اشتراک ناموفق بود." });
+  }
+});
+
+app.post("/billing/create", requireLogin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
+  if (!billingConfigReady()) {
+    return res.status(503).json({
+      error: "درگاه هنوز پیکربندی نشده است. مدیر سایت باید مرچنت‌آیدی زرین‌پال و قیمت اشتراک را در تنظیمات سرور ثبت کند."
+    });
+  }
+
+  let paymentId = null;
+  try {
+    const amountToman = PREMIUM_30D_PRICE_TOMAN;
+    const amountRial = amountToman * 10;
+    if (!Number.isSafeInteger(amountRial)) {
+      return res.status(400).json({ error: "مبلغ اشتراک معتبر نیست." });
+    }
+
+    const order = await db.query(
+      "INSERT INTO doc_payments (user_key, amount_toman, amount_rial, duration_days, status) VALUES ($1, $2, $3, 30, 'pending') RETURNING id",
+      [BILLING_USER_KEY, amountToman, amountRial]
+    );
+    paymentId = order.rows[0].id;
+
+    const endpoints = zarinpalEndpoints();
+    const callbackUrl = APP_BASE_URL + "/billing/zarinpal/callback?order_id=" + encodeURIComponent(paymentId);
+    const response = await fetch(endpoints.api + "/request.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        merchant_id: ZARINPAL_MERCHANT_ID,
+        amount: amountRial,
+        callback_url: callbackUrl,
+        description: "اشتراک ویژه ۳۰ روزه DOC",
+        metadata: { order_id: String(paymentId) }
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const data = await response.json().catch(() => ({}));
+    const paymentData = data?.data || {};
+    if (!response.ok || paymentData.code !== 100 || !paymentData.authority) {
+      await db.query(
+        "UPDATE doc_payments SET status = 'failed', request_code = $1 WHERE id = $2",
+        [Number.isInteger(paymentData.code) ? paymentData.code : null, paymentId]
+      );
+      console.error("ZarinPal payment request failed:", response.status, paymentData.code || "unknown");
+      return res.status(502).json({ error: "زرین‌پال نتوانست درخواست پرداخت را بسازد. تنظیمات درگاه را بررسی کن." });
+    }
+
+    await db.query(
+      "UPDATE doc_payments SET authority = $1, request_code = $2 WHERE id = $3",
+      [paymentData.authority, paymentData.code, paymentId]
+    );
+    res.json({
+      paymentUrl: endpoints.startPay + encodeURIComponent(paymentData.authority),
+      orderId: paymentId
+    });
+  } catch (error) {
+    if (paymentId) {
+      await db.query("UPDATE doc_payments SET status = 'failed' WHERE id = $1", [paymentId]).catch(() => {});
+    }
+    console.error("Create ZarinPal payment error:", error.message);
+    res.status(502).json({ error: "ارتباط با درگاه پرداخت برقرار نشد. دوباره تلاش کن." });
+  }
+});
+
+app.get("/billing/zarinpal/callback", async (req, res) => {
+  const orderId = String(req.query.order_id || "");
+  const authority = String(req.query.Authority || "");
+  const status = String(req.query.Status || "").toUpperCase();
+  const validOrderId = orderId.length > 0 && orderId.length < 20 &&
+    Array.from(orderId).every(char => char >= "0" && char <= "9");
+
+  if (!validOrderId || !authority || authority.length > 128) {
+    return res.redirect("/?billing=failed");
+  }
+  if (status !== "OK") {
+    await db.query(
+      "UPDATE doc_payments SET status = 'failed' WHERE id = $1 AND status = 'pending'",
+      [orderId]
+    ).catch(() => {});
+    return res.redirect("/?billing=failed");
+  }
+
+  if (!db || !ZARINPAL_MERCHANT_ID) return res.redirect("/?billing=failed");
+
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const orderResult = await client.query(
+      "SELECT id, user_key, amount_rial, duration_days, authority, status FROM doc_payments WHERE id = $1 FOR UPDATE",
+      [orderId]
+    );
+    const order = orderResult.rows[0];
+    if (!order || order.authority !== authority) {
+      await client.query("ROLLBACK");
+      return res.redirect("/?billing=failed");
+    }
+    if (order.status === "paid") {
+      await client.query("COMMIT");
+      return res.redirect("/?billing=success");
+    }
+    if (order.status !== "pending") {
+      await client.query("ROLLBACK");
+      return res.redirect("/?billing=failed");
+    }
+
+    const endpoints = zarinpalEndpoints();
+    const verifyResponse = await fetch(endpoints.api + "/verify.json", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        merchant_id: ZARINPAL_MERCHANT_ID,
+        amount: Number(order.amount_rial),
+        authority
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const verifyBody = await verifyResponse.json().catch(() => ({}));
+    const verifyData = verifyBody?.data || {};
+    const verifyCode = Number(verifyData.code);
+
+    if (!verifyResponse.ok || ![100, 101].includes(verifyCode)) {
+      await client.query(
+        "UPDATE doc_payments SET status = 'failed', verify_code = $1 WHERE id = $2",
+        [Number.isInteger(verifyCode) ? verifyCode : null, order.id]
+      );
+      await client.query("COMMIT");
+      return res.redirect("/?billing=failed");
+    }
+
+    const refId = verifyData.ref_id != null ? String(verifyData.ref_id) : null;
+    await client.query(
+      "UPDATE doc_payments SET status = 'paid', ref_id = $1, verify_code = $2, paid_at = NOW() WHERE id = $3",
+      [refId, verifyCode, order.id]
+    );
+    await client.query(
+      `INSERT INTO doc_subscriptions (user_key, expires_at)
+       VALUES ($1, NOW() + ($2 * INTERVAL '1 day'))
+       ON CONFLICT (user_key) DO UPDATE
+       SET expires_at = GREATEST(doc_subscriptions.expires_at, NOW()) + ($2 * INTERVAL '1 day'),
+           updated_at = NOW()`,
+      [order.user_key, order.duration_days]
+    );
+    await client.query("COMMIT");
+    return res.redirect("/?billing=success");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("ZarinPal callback verification error:", error.message);
+    return res.redirect("/?billing=failed");
+  } finally {
+    client.release();
+  }
+});
+
 app.get("/status", (req, res) => {
   res.json({ ready: true, database: Boolean(db) });
 });
@@ -262,7 +526,7 @@ app.get("/rubika/status", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/rubika/connect", requireLogin, async (req, res) => {
+app.post("/rubika/connect", requireLogin, requirePremium, async (req, res) => {
   const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
   if (token.length < 10 || token.length > 1024) return res.status(400).json({ error: "توکن واردشده معتبر به نظر نمی‌رسد." });
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
@@ -287,7 +551,7 @@ app.post("/rubika/connect", requireLogin, async (req, res) => {
   }
 });
 
-app.post("/rubika/disconnect", requireLogin, async (req, res) => {
+app.post("/rubika/disconnect", requireLogin, requirePremium, async (req, res) => {
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
     await db.query("DELETE FROM doc_settings WHERE key = $1", [RUBIKA_TOKEN_SETTING]);
@@ -323,7 +587,7 @@ app.get("/rubika/messages", requireLogin, async (req, res) => {
 });
 
 /* فهرست گفتگوهای روبیکا که پیام‌هایشان در پایگاه داده ذخیره شده است. */
-app.get("/rubika/conversations", requireLogin, async (req, res) => {
+app.get("/rubika/conversations", requireLogin, requirePremium, async (req, res) => {
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
     const result = await db.query(
@@ -347,7 +611,7 @@ app.get("/rubika/conversations", requireLogin, async (req, res) => {
 });
 
 /* ساخت خلاصه فارسی از پیام‌های ذخیره‌شده یک گفتگوی روبیکا */
-app.post("/rubika/conversations/:chatId/summary", requireLogin, async (req, res) => {
+app.post("/rubika/conversations/:chatId/summary", requireLogin, requirePremium, async (req, res) => {
   const chatId = req.params.chatId;
   if (typeof chatId !== "string" || !chatId.trim() || chatId.length > 512) {
     return res.status(400).json({ error: "شناسه گفتگوی روبیکا معتبر نیست." });
@@ -887,6 +1151,7 @@ async function pollRubikaUpdates() {
   const token = activeRubikaToken;
   if (!token || !db) return;
   try {
+    if (!(await hasPremiumSubscription())) return;
     if (!rubikaBotId) await refreshRubikaBotInfo();
 
     const cursorResult = await db.query(

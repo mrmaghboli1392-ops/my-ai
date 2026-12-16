@@ -372,8 +372,23 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <p class="pishghadam-note">در نسخه فعلی، اتصال عملیاتی ربات برای روبیکا فراهم است؛ افزودن اتصال مستقیم به بله، سروش، شاد و سایر پیام‌رسان‌ها به پیاده‌سازی جداگانه نیاز دارد.</p>
       </section>
       <section class="pishghadam-feature-grid">
-        <article class="pishghadam-feature-card"><span>🔌</span><h3>اتصال ربات پیام‌رسان</h3><p>ربات خود را به DOC متصل کنید تا پیام‌های دریافتی را دریافت و هوشمندانه پاسخ دهد.</p><button class="primary-btn" id="rubikaConnectSectionButton" type="button">اتصال ربات روبیکا</button></article>
-        <article class="pishghadam-feature-card"><span>📝</span><h3>خلاصه‌سازی گفتگوها</h3><p>گفتگوهای ذخیره‌شده را بررسی کنید و خلاصه‌ای منظم و کاربردی دریافت کنید.</p><button class="primary-btn" id="rubikaSectionButton" type="button">خلاصه‌ساز روبیکا</button></article>
+        <article class="pishghadam-feature-card"><span>🔌</span><h3>ربات روبیکا</h3><p>اتصال ربات روبیکا به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="rubikaConnectSectionButton" type="button">اتصال ربات روبیکا</button></article>
+        <article class="pishghadam-feature-card"><span>💬</span><h3>ربات بله</h3><p>بخش اتصال ربات بله به DOC؛ آماده‌سازی اتصال در مرحله بعد انجام می‌شود.</p><button class="primary-btn" id="baleConnectSectionButton" type="button">اتصال ربات بله</button></article>
+        <article class="pishghadam-feature-card"><span>📨</span><h3>ربات سروش</h3><p>بخش اتصال ربات سروش به DOC؛ آماده‌سازی اتصال در مرحله بعد انجام می‌شود.</p><button class="primary-btn" id="soroushConnectSectionButton" type="button">اتصال ربات سروش</button></article>
+      </section>
+    </main>
+    <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
+      <div class="bot-connect-header">
+        <div>
+          <p class="eyebrow" id="messengerPlaceholderEyebrow">اتصال پیام‌رسان</p>
+          <h2 id="messengerPlaceholderTitle">اتصال ربات</h2>
+          <p id="messengerPlaceholderDescription">این بخش در حال آماده‌سازی است.</p>
+        </div>
+        <span class="rubika-mark">💬</span>
+      </div>
+      <section class="bot-connect-card">
+        <p class="bot-connect-note" id="messengerPlaceholderStatus">اتصال این پیام‌رسان هنوز پیاده‌سازی نشده است. در مرحله بعد، روش رسمی اتصال و دریافت پیام را اضافه می‌کنیم.</p>
+        <button class="secondary-btn" id="backToPishghadamButton" type="button">بازگشت به پیشقدم</button>
       </section>
     </main>
     <main class="rubika-main" id="rubikaMain" style="display:none">
@@ -612,11 +627,20 @@ function switchSection(section){
   const pishghadamActive=section==="pishghadam";
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
+  const placeholderActive=section==="bale" || section==="soroush";
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
   document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
+  document.getElementById("messengerPlaceholderMain").style.display=placeholderActive?"flex":"none";
+  if(placeholderActive){
+    const isBale=section==="bale";
+    document.getElementById("messengerPlaceholderEyebrow").textContent="اتصال مستقیم به "+(isBale?"بله":"سروش");
+    document.getElementById("messengerPlaceholderTitle").textContent="اتصال ربات "+(isBale?"بله":"سروش")+" به DOC";
+    document.getElementById("messengerPlaceholderDescription").textContent="این صفحه برای اتصال ربات "+(isBale?"بله":"سروش")+" در پیشقدم آماده شده است.";
+    document.getElementById("messengerPlaceholderStatus").textContent="اتصال عملیاتی هنوز فعال نیست؛ در مرحله بعد API رسمی، دریافت پیام‌ها و پاسخ‌گویی هوشمند این پیام‌رسان را پیاده‌سازی می‌کنیم.";
+  }
   document.getElementById("billingMain").style.display=billingActive?"flex":"none";
   document.getElementById("plansMain").style.display="none";
   document.getElementById("aiSidebarContent").style.display=aiActive?"flex":"none";
@@ -758,6 +782,9 @@ document.getElementById("aiSectionButton").addEventListener("click",()=>switchSe
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
+document.getElementById("baleConnectSectionButton").addEventListener("click",()=>switchSection("bale"));
+document.getElementById("soroushConnectSectionButton").addEventListener("click",()=>switchSection("soroush"));
+document.getElementById("backToPishghadamButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";

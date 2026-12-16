@@ -347,6 +347,12 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
         <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
       </div>
+      <div class="section-nav feature-group" id="botConnectionsNav" style="display:none">
+        <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
+        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🟣 اتصال ربات روبیکا</button>
+        <button class="section-nav-btn" id="baleConnectSectionButton" type="button">🔵 اتصال ربات بله</button>
+        <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">🟢 اتصال ربات سروش</button>
+      </div>
 
       <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
@@ -432,7 +438,12 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <span class="rubika-mark">💬</span>
       </div>
       <section class="bot-connect-card">
-        <p class="bot-connect-note" id="messengerPlaceholderStatus">اتصال این پیام‌رسان هنوز پیاده‌سازی نشده است. در مرحله بعد، روش رسمی اتصال و دریافت پیام را اضافه می‌کنیم.</p>
+        <form class="bot-connect-form" id="soroushTokenForm">
+          <label for="soroushTokenInput">توکن ربات سروش</label>
+          <input id="soroushTokenInput" type="password" placeholder="توکن ربات سروش را اینجا وارد کن" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024">
+          <button class="primary-btn" type="submit">ثبت توکن سروش</button>
+        </form>
+        <p class="bot-connect-note" id="messengerPlaceholderStatus">این بخش برای واردکردن توکن آماده است؛ اتصال خودکار و بررسی توکن سروش هنوز در سرور پیاده‌سازی نشده است.</p>
         <button class="secondary-btn" id="backToPishghadamButton" type="button">بازگشت به پیشقدم</button>
       </section>
     </main>
@@ -811,7 +822,7 @@ function switchSection(section){
     document.getElementById("messengerPlaceholderEyebrow").textContent="اتصال مستقیم به "+(isBale?"بله":"سروش");
     document.getElementById("messengerPlaceholderTitle").textContent="اتصال ربات "+(isBale?"بله":"سروش")+" به DOC";
     document.getElementById("messengerPlaceholderDescription").textContent="این صفحه برای اتصال ربات "+(isBale?"بله":"سروش")+" در پیشقدم آماده شده است.";
-    document.getElementById("messengerPlaceholderStatus").textContent="اتصال عملیاتی هنوز فعال نیست؛ در مرحله بعد API رسمی، دریافت پیام‌ها و پاسخ‌گویی هوشمند این پیام‌رسان را پیاده‌سازی می‌کنیم.";
+    document.getElementById("messengerPlaceholderStatus").textContent="این بخش برای واردکردن توکن آماده است؛ اتصال خودکار و بررسی توکن سروش هنوز در سرور پیاده‌سازی نشده است.";
   }
   document.getElementById("billingMain").style.display=billingActive?"flex":"none";
   document.getElementById("plansMain").style.display="none";
@@ -821,6 +832,8 @@ function switchSection(section){
   document.getElementById("pishghadamSectionButton").classList.toggle("active",pishghadamActive);
   document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
   document.getElementById("rubikaConnectSectionButton")?.classList.toggle("active",connectActive);
+  document.getElementById("baleConnectSectionButton")?.classList.toggle("active",baleActive);
+  document.getElementById("soroushConnectSectionButton")?.classList.toggle("active",placeholderActive);
   if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
@@ -921,12 +934,16 @@ async function refreshBillingStatus(){
       const expiry=billingState.expiresAt?new Date(billingState.expiresAt).toLocaleDateString("fa-IR"):"";
       status.textContent="✅ اشتراک شما فعال است."+(expiry?"\nتاریخ پایان: "+expiry:"");
     }else{
-      status.textContent="برای استفاده از امکانات روبیکا، اشتراک ویژه تهیه کنید.";
+      status.textContent="برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، اشتراک ویژه تهیه کنید.";
     }
     note.textContent=billingState.configured
       ?"درگاه پرداخت آماده است؛ خرید پس از انتخاب طرح انجام می‌شود."
       :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
-    buy.textContent=billingState.premium?"مشاهده طرح‌های اشتراک":"خرید اشتراک";
+    buy.textContent="خرید اشتراک";
+    buy.style.display=billingState.premium?"none":"block";
+    document.getElementById("botConnectionsNav").style.display=billingState.premium?"grid":"none";
+    const notice=document.getElementById("pishghadamSubscriptionNotice");
+    if(notice)notice.style.display=billingState.premium?"none":"grid";
   }catch(error){
     status.textContent="❌ دریافت وضعیت اشتراک ناموفق بود: "+(error.message||"خطای نامشخص");
     note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
@@ -943,6 +960,7 @@ document.getElementById("claimFreeWeeklyButton").addEventListener("click",async(
     status.textContent="✅ اشتراک رایگان هفت‌روزه فعال شد.";
     button.textContent="اشتراک فعال شد";
     await refreshBillingStatus();
+    switchSection("pishghadam");
   }catch(error){
     status.textContent="❌ "+(error.message||"فعال‌سازی ناموفق بود.");
     button.disabled=false;
@@ -977,6 +995,13 @@ document.getElementById("rubikaSectionButton")?.addEventListener("click",()=>swi
 document.getElementById("rubikaConnectSectionButton")?.addEventListener("click",()=>switchSection("connect"));
 document.getElementById("baleConnectSectionButton")?.addEventListener("click",()=>switchSection("bale"));
 document.getElementById("soroushConnectSectionButton")?.addEventListener("click",()=>switchSection("soroush"));
+document.getElementById("soroushTokenForm").addEventListener("submit",event=>{
+  event.preventDefault();
+  const token=document.getElementById("soroushTokenInput").value.trim();
+  document.getElementById("messengerPlaceholderStatus").textContent=token
+    ?"توکن در این صفحه وارد شده است؛ برای امنیت، هنوز به سرور ارسال یا ذخیره نمی‌شود چون اتصال سروش در سرور فعال نیست."
+    :"ابتدا توکن ربات سروش را وارد کن.";
+});
 document.getElementById("backToPishghadamButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{
@@ -1114,7 +1139,7 @@ async function initializeLogin(){
       const billingResult=new URLSearchParams(window.location.search).get("billing");
       if(billingResult==="success"){
         await refreshBillingStatus();
-        switchSection("billing");
+        switchSection("pishghadam");
         document.getElementById("billingStatusText").textContent="✅ پرداخت با موفقیت تأیید شد و اشتراک فعال شد.";
         window.history.replaceState({}, "", "/");
       }else if(billingResult==="failed"){

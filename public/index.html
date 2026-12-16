@@ -156,7 +156,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
   direction:rtl !important;
 }
 .workspace > .chat-main,
-.workspace > .rubika-main{
+.workspace > .rubika-main,
+.workspace > .bot-connect-main{
   order:1 !important;
   flex:1 1 0 !important;
   width:auto !important;
@@ -180,13 +181,27 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
   }
   .workspace > .sidebar,
   .workspace > .chat-main,
-  .workspace > .rubika-main{
+  .workspace > .rubika-main,
+.workspace > .bot-connect-main{
     order:initial !important;
     flex:initial !important;
     width:100% !important;
   }
 }
 
+
+.bot-connect-main{padding:clamp(18px,4vw,48px);min-width:0;display:flex;flex-direction:column;gap:20px;width:100%;max-width:1100px;margin:auto}
+.bot-connect-header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.bot-connect-header h2{font-size:clamp(21px,3vw,29px);margin:7px 0}
+.bot-connect-header p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+.bot-connect-card{padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--panel2);display:grid;gap:14px}
+.bot-connect-form{display:grid;gap:12px}
+.bot-connect-form label{font-size:13px;font-weight:bold}
+.bot-connect-form input{background:var(--panel);direction:ltr;text-align:left}
+.bot-connect-form .primary-btn{justify-self:start;min-width:210px}
+.bot-connection-status{padding:13px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:12px;line-height:1.9;white-space:pre-wrap}
+.bot-connect-note{font-size:11px;line-height:2;color:var(--muted);margin:0}
+@media(max-width:760px){.bot-connect-main{padding:18px 12px}.bot-connect-card{padding:15px}.bot-connect-header{align-items:flex-start}.bot-connect-form .primary-btn{width:100%}}
 
 </style>
 </head>
@@ -213,6 +228,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
       <div class="section-nav">
         <button class="section-nav-btn active" id="aiSectionButton" type="button">🤖 هوش مصنوعی DOC</button>
         <button class="section-nav-btn" id="rubikaSectionButton" type="button">📝 خلاصه‌ساز روبیکا</button>
+        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🔌 اتصال ربات روبیکا</button>
       </div>
 
       <div class="ai-sidebar-content" id="aiSidebarContent">
@@ -276,6 +292,26 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
         <button class="primary-btn" id="rubikaSummarizeButton" type="button" disabled>✨ ساخت خلاصه گفتگو</button>
         <div class="rubika-summary-output" id="rubikaSummaryOutput" aria-live="polite">خلاصه گفتگو پس از انتخاب و فشردن دکمه، اینجا نمایش داده می‌شود.</div>
       </section>
+    </main>
+    <main class="bot-connect-main" id="botConnectMain" style="display:none">
+      <div class="bot-connect-header">
+        <div>
+          <p class="eyebrow">اتصال مستقیم به روبیکا</p>
+          <h2>اتصال ربات خودت به DOC</h2>
+          <p>توکن ربات را وارد کن تا DOC آن را بررسی کند و در صورت معتبر بودن، دریافت پیام و پاسخ‌گویی هوشمند را فعال کند.</p>
+        </div>
+        <span class="rubika-mark">🔌</span>
+      </div>
+      <section class="bot-connect-card">
+        <form id="rubikaConnectForm" class="bot-connect-form">
+          <label for="rubikaTokenInput">توکن ربات روبیکا</label>
+          <input id="rubikaTokenInput" type="password" placeholder="توکن دریافتی از BotFather را وارد کن" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" required>
+          <button class="primary-btn" id="rubikaConnectButton" type="submit">🔍 بررسی و اتصال ربات</button>
+        </form>
+        <div class="bot-connection-status" id="rubikaConnectionStatus" aria-live="polite">وضعیت اتصال هنوز بررسی نشده است.</div>
+        <button class="secondary-btn" id="rubikaDisconnectButton" type="button" disabled>قطع اتصال ربات</button>
+      </section>
+      <p class="bot-connect-note">نکته امنیتی: توکن فقط به سرور ارسال می‌شود، در مرورگر ذخیره نمی‌شود و پس از تأیید، به‌صورت رمزگذاری‌شده در پایگاه داده نگهداری می‌شود. توکن را در پیام یا چت عمومی نفرست.</p>
     </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
@@ -417,15 +453,20 @@ let selectedRubikaChatId=null;
 function switchSection(section){
   activeSection=section;
   const aiActive=section==="ai";
+  const rubikaActive=section==="rubika";
+  const connectActive=section==="connect";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
-  document.getElementById("rubikaMain").style.display=aiActive?"none":"flex";
+  document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
+  document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
   document.getElementById("aiSidebarContent").style.display=aiActive?"flex":"none";
-  document.getElementById("rubikaSidebarContent").style.display=aiActive?"none":"flex";
+  document.getElementById("rubikaSidebarContent").style.display=rubikaActive?"flex":"none";
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
-  document.getElementById("rubikaSectionButton").classList.toggle("active",!aiActive);
-  if(!aiActive) refreshRubikaConversations().catch(error=>{
+  document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
+  document.getElementById("rubikaConnectSectionButton").classList.toggle("active",connectActive);
+  if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
+  if(connectActive) refreshRubikaConnectionStatus();
 }
 
 function renderRubikaConversations(){
@@ -498,12 +539,76 @@ async function summarizeSelectedRubikaConversation(){
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
+document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
 });
 document.getElementById("rubikaSummarizeButton").addEventListener("click",summarizeSelectedRubikaConversation);
+
+async function refreshRubikaConnectionStatus(){
+  const status=document.getElementById("rubikaConnectionStatus");
+  const disconnect=document.getElementById("rubikaDisconnectButton");
+  status.textContent="در حال بررسی وضعیت اتصال...";
+  try{
+    const data=await api("/rubika/status");
+    if(data.connected){
+      status.textContent="✅ ربات متصل است: "+(data.bot?.title||"ربات روبیکا")+
+        (data.bot?.username?" (@"+data.bot.username+")":"")+
+        "\\nدریافت پیام‌ها و پاسخ‌گویی هوشمند فعال است.";
+      disconnect.disabled=false;
+    }else{
+      status.textContent=data.error?"⚠️ اتصال فعال نیست: "+data.error:"هنوز رباتی متصل نشده است. توکن ربات روبیکا را وارد کن.";
+      disconnect.disabled=true;
+    }
+  }catch(error){
+    status.textContent="❌ "+(error.message||"بررسی وضعیت اتصال ناموفق بود.");
+    disconnect.disabled=true;
+  }
+}
+
+document.getElementById("rubikaConnectForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const input=document.getElementById("rubikaTokenInput");
+  const button=document.getElementById("rubikaConnectButton");
+  const status=document.getElementById("rubikaConnectionStatus");
+  const token=input.value.trim();
+  if(!token){status.textContent="ابتدا توکن ربات روبیکا را وارد کن.";return;}
+  button.disabled=true;
+  button.textContent="⏳ در حال بررسی توکن...";
+  status.textContent="در حال ارتباط امن با API روبیکا و بررسی توکن...";
+  try{
+    const data=await api("/rubika/connect",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})
+    });
+    input.value="";
+    status.textContent="✅ توکن معتبر بود و ربات وصل شد: "+(data.bot?.title||"ربات روبیکا")+
+      (data.bot?.username?" (@"+data.bot.username+")":"")+
+      "\\nاز این پس DOC پیام‌های دریافتی این ربات را بررسی می‌کند و در گفتگوها پاسخ هوشمند می‌دهد.";
+    document.getElementById("rubikaDisconnectButton").disabled=false;
+  }catch(error){
+    input.value="";
+    status.textContent="❌ "+(error.message||"اتصال ربات ناموفق بود.")+"\\nتوکن پاک شد؛ در صورت نیاز آن را دوباره وارد کن.";
+  }finally{
+    button.disabled=false;
+    button.textContent="🔍 بررسی و اتصال ربات";
+  }
+});
+
+document.getElementById("rubikaDisconnectButton").addEventListener("click",async()=>{
+  if(!confirm("اتصال ربات روبیکا قطع شود؟"))return;
+  const status=document.getElementById("rubikaConnectionStatus");
+  const button=document.getElementById("rubikaDisconnectButton");
+  button.disabled=true;status.textContent="در حال قطع اتصال...";
+  try{
+    await api("/rubika/disconnect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+    status.textContent="اتصال ربات قطع شد.";
+  }catch(error){
+    status.textContent="❌ "+(error.message||"قطع اتصال ناموفق بود.");
+    button.disabled=false;
+  }
+});
 
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}

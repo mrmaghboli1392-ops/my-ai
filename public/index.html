@@ -673,7 +673,7 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
-  if(["rubika","connect","bale"].includes(section) && !billingState.premium){
+  if(section==="rubika" && !billingState.premium){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
     }

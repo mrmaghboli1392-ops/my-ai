@@ -22,6 +22,10 @@ const ZARINPAL_SANDBOX = process.env.ZARINPAL_SANDBOX === "true";
 const PREMIUM_30D_PRICE_TOMAN = 50000;
 const APP_BASE_URL = process.env.APP_BASE_URL || "https://my-ai-yn95.onrender.com";
 const BILLING_USER_KEY = String(USERNAME || "doc-main").toLowerCase();
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
+const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "";
+const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "";
 
 let activeRubikaToken = null;
 let rubikaBotId = null;
@@ -200,6 +204,18 @@ async function initializeDatabase() {
   if (!db) throw new Error("DATABASE_URL در تنظیمات سرور تعریف نشده است.");
 
   await db.query("CREATE TABLE IF NOT EXISTS doc_users (id BIGSERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await db.query("ALTER TABLE doc_users ALTER COLUMN password_hash DROP NOT NULL");
+  await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_oauth_accounts (
+      provider TEXT NOT NULL CHECK (provider IN ('google', 'github')),
+      provider_user_id TEXT NOT NULL,
+      username TEXT NOT NULL REFERENCES doc_users(username) ON DELETE CASCADE,
+      email TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (provider, provider_user_id),
+      UNIQUE (provider, username)
+    )
+  `);
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_conversations (
       id BIGSERIAL PRIMARY KEY,
@@ -712,6 +728,191 @@ function verifyUserPassword(password, stored) {
   const expected = Buffer.from(expectedHex, "hex"); const actual = crypto.scryptSync(password, salt, 64);
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
+
+function oauthStateCookieName(provider) { return "doc_oauth_" + provider + "_state"; }
+function makeOAuthState(provider) {
+  const state = crypto.randomBytes(32).toString("base64url");
+  const signature = crypto.createHmac("sha256", SESSION_SECRET).update(provider + ":" + state).digest("hex");
+  return state + "." + signature;
+}
+function readCookie(req, name) {
+  const entry = String(req.headers.cookie || "").split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
+  if (!entry) return null;
+  try { return decodeURIComponent(entry.slice(name.length + 1)); } catch { return null; }
+}
+function verifyOAuthState(req, res, provider, returnedState) {
+  const name = oauthStateCookieName(provider);
+  const stored = readCookie(req, name);
+  res.clearCookie(name, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/auth" });
+  if (!stored || typeof returnedState !== "string") return false;
+  const [state, signature] = stored.split(".");
+  if (!state || state !== returnedState || !signature) return false;
+  const expected = crypto.createHmac("sha256", SESSION_SECRET).update(provider + ":" + state).digest("hex");
+  const a = Buffer.from(signature); const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function oauthRedirectUri(provider) { return APP_BASE_URL.replace(/\/+$/, "") + "/auth/" + provider + "/callback"; }
+function startOAuth(req, res, provider) {
+  if (!SESSION_SECRET) return res.redirect("/?auth_error=" + provider);
+  const enabled = provider === "google"
+    ? GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+    : GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET;
+  if (!enabled) return res.redirect("/?auth_error=" + provider);
+  const stateCookie = makeOAuthState(provider);
+  const state = stateCookie.split(".")[0];
+  res.cookie(oauthStateCookieName(provider), stateCookie, {
+    httpOnly: true, secure: process.env.NODE_ENV === "production",
+    sameSite: "lax", maxAge: 10 * 60 * 1000, path: "/auth"
+  });
+  const params = new URLSearchParams({
+    client_id: provider === "google" ? GOOGLE_CLIENT_ID : GITHUB_CLIENT_ID,
+    redirect_uri: oauthRedirectUri(provider),
+    state
+  });
+  if (provider === "google") {
+    params.set("response_type", "code");
+    params.set("scope", "openid email profile");
+    return res.redirect("https://accounts.google.com/o/oauth2/v2/auth?" + params.toString());
+  }
+  params.set("scope", "read:user user:email");
+  params.set("allow_signup", "true");
+  return res.redirect("https://github.com/login/oauth/authorize?" + params.toString());
+}
+async function fetchOAuthIdentity(provider, code) {
+  if (provider === "google") {
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
+      body: new URLSearchParams({
+        code, client_id: GOOGLE_CLIENT_ID, client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: oauthRedirectUri("google"), grant_type: "authorization_code"
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const tokenData = await tokenResponse.json().catch(() => ({}));
+    if (!tokenResponse.ok || !tokenData.access_token) throw new Error("Google token exchange failed");
+    const profileResponse = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+      headers: { Authorization: "Bearer " + tokenData.access_token },
+      signal: AbortSignal.timeout(15000)
+    });
+    const profile = await profileResponse.json().catch(() => ({}));
+    if (!profileResponse.ok || !profile.sub || profile.email_verified !== true) throw new Error("Google profile is not verified");
+    return {
+      id: String(profile.sub),
+      email: typeof profile.email === "string" ? profile.email.toLowerCase() : null,
+      displayName: String(profile.name || profile.given_name || "کاربر گوگل").slice(0, 80),
+      suggestedUsername: (String(profile.email || "").split("@")[0] || "googleuser")
+    };
+  }
+  const tokenResponse = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({
+      client_id: GITHUB_CLIENT_ID, client_secret: GITHUB_CLIENT_SECRET,
+      code, redirect_uri: oauthRedirectUri("github")
+    }),
+    signal: AbortSignal.timeout(20000)
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) throw new Error("GitHub token exchange failed");
+  const headers = {
+    Authorization: "Bearer " + tokenData.access_token,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "DOC-AI"
+  };
+  const profileResponse = await fetch("https://api.github.com/user", { headers, signal: AbortSignal.timeout(15000) });
+  const profile = await profileResponse.json().catch(() => ({}));
+  if (!profileResponse.ok || profile.id == null) throw new Error("GitHub profile lookup failed");
+  let email = typeof profile.email === "string" ? profile.email.toLowerCase() : null;
+  if (!email) {
+    const emailResponse = await fetch("https://api.github.com/user/emails", { headers, signal: AbortSignal.timeout(15000) });
+    const emails = await emailResponse.json().catch(() => []);
+    if (emailResponse.ok && Array.isArray(emails)) {
+      const selected = emails.find(item => item.primary && item.verified) || emails.find(item => item.verified);
+      if (selected?.email) email = String(selected.email).toLowerCase();
+    }
+  }
+  return {
+    id: String(profile.id),
+    email,
+    displayName: String(profile.name || profile.login || "کاربر گیت‌هاب").slice(0, 80),
+    suggestedUsername: String(profile.login || "githubuser")
+  };
+}
+async function findOrCreateOAuthUser(provider, identity) {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [provider + ":" + identity.id]);
+    const existing = await client.query(
+      "SELECT username FROM doc_oauth_accounts WHERE provider = $1 AND provider_user_id = $2",
+      [provider, identity.id]
+    );
+    if (existing.rows.length) {
+      const found = await client.query("SELECT username, display_name FROM doc_users WHERE username = $1", [existing.rows[0].username]);
+      if (!found.rows.length) throw new Error("Linked DOC account not found");
+      await client.query("COMMIT");
+      return found.rows[0];
+    }
+    const base = String(identity.suggestedUsername || provider + "user")
+      .toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || provider + "user";
+    let username = "";
+    for (let attempt = 0; attempt < 8; attempt++) {
+      username = (base + "_" + crypto.randomBytes(3).toString("hex")).slice(0, 32);
+      const inserted = await client.query(
+        "INSERT INTO doc_users (username, display_name, password_hash) VALUES ($1, $2, NULL) ON CONFLICT (username) DO NOTHING RETURNING username, display_name",
+        [username, identity.displayName]
+      );
+      if (inserted.rows.length) break;
+      username = "";
+    }
+    if (!username) throw new Error("Could not allocate a DOC username");
+    await client.query(
+      "INSERT INTO doc_oauth_accounts (provider, provider_user_id, username, email) VALUES ($1, $2, $3, $4)",
+      [provider, identity.id, username, identity.email]
+    );
+    await client.query("COMMIT");
+    return { username, display_name: identity.displayName };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+async function finishOAuth(req, res, provider) {
+  try {
+    if (!db || !SESSION_SECRET) throw new Error("OAuth is not configured");
+    if (req.query.error) {
+      const name = oauthStateCookieName(provider);
+      res.clearCookie(name, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/auth" });
+      return res.redirect("/?auth_error=" + provider);
+    }
+    if (!verifyOAuthState(req, res, provider, req.query.state)) return res.redirect("/?auth_error=" + provider);
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    if (!code || code.length > 4096) return res.redirect("/?auth_error=" + provider);
+    const identity = await fetchOAuthIdentity(provider, code);
+    const user = await findOrCreateOAuthUser(provider, identity);
+    setLoginCookie(res, user.username);
+    return res.redirect("/?auth=success");
+  } catch (error) {
+    console.error(provider + " OAuth callback failed:", error.message);
+    return res.redirect("/?auth_error=" + provider);
+  }
+}
+app.get("/auth/providers", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    google: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
+    github: Boolean(GITHUB_CLIENT_ID && GITHUB_CLIENT_SECRET)
+  });
+});
+app.get("/auth/google", (req, res) => startOAuth(req, res, "google"));
+app.get("/auth/github", (req, res) => startOAuth(req, res, "github"));
+app.get("/auth/google/callback", (req, res) => finishOAuth(req, res, "google"));
+app.get("/auth/github/callback", (req, res) => finishOAuth(req, res, "github"));
+
 app.post("/register", async (req, res) => {
   if (!db || !SESSION_SECRET) return res.status(503).json({ error: "ثبت‌نام فعلاً در دسترس نیست." });
   const { displayName, username, password, confirmPassword } = req.body || {};

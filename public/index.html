@@ -256,6 +256,18 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
   box-shadow:0 8px 22px #b51b3344;
 }
 
+
+.plans-main{width:100%;min-height:65vh;padding:clamp(20px,4vw,48px);display:flex;flex-direction:column;gap:22px;max-width:1000px;margin:0 auto}
+.plans-header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.plans-header h2{margin:5px 0;font-size:clamp(24px,3vw,34px);font-weight:900}
+.plans-header p{margin:0;color:var(--muted);font-size:13px;line-height:2}
+.plan-category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.plan-category-tab{min-height:54px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:900;cursor:pointer}
+.plan-category-tab.active{background:linear-gradient(135deg,#6241c7,#8b5cf6);color:#fff;border-color:#a78bfa;box-shadow:0 5px 0 #39247c,0 10px 22px #0003}
+.plan-placeholders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.plan-placeholder{min-height:150px;border:2px dashed var(--border);border-radius:16px;background:var(--panel2);display:grid;place-items:center;padding:18px;color:var(--muted);text-align:center;font-size:13px}
+@media(max-width:650px){.plans-main{padding:18px 12px}.plan-category-tabs{gap:7px}.plan-category-tab{font-size:12px}.plan-placeholders{grid-template-columns:1fr}.plan-placeholder{min-height:105px}}
+
 </style>
 </head>
 <body>
@@ -385,6 +397,26 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <div class="billing-footnote" id="billingConfigNote">پرداخت پس از تأیید زرین‌پال فعال می‌شود.</div>
       </section>
       <p class="billing-security-note">پرداخت از سمت سرور تأیید می‌شود و فقط پس از تأیید موفق، اشتراک فعال خواهد شد.</p>
+    </main>
+    <main class="plans-main" id="plansMain" style="display:none">
+      <div class="plans-header">
+        <div><p class="eyebrow">اشتراک DOC AI</p><h2>خرید اشتراک DOC</h2><p>مدت اشتراک موردنظرت را انتخاب کن.</p></div>
+        <button class="secondary-btn" id="backToBillingButton" type="button">بازگشت</button>
+      </div>
+      <nav class="plan-category-tabs" aria-label="دسته‌بندی مدت اشتراک">
+        <button class="plan-category-tab active" type="button" data-plan-category="weekly">هفتگی</button>
+        <button class="plan-category-tab" type="button" data-plan-category="monthly">ماهانه</button>
+        <button class="plan-category-tab" type="button" data-plan-category="yearly">سالانه</button>
+      </nav>
+      <section class="plan-placeholders" id="weeklyPlanFields">
+        <div class="plan-placeholder">جای خالی طرح هفتگی ۱</div><div class="plan-placeholder">جای خالی طرح هفتگی ۲</div><div class="plan-placeholder">جای خالی طرح هفتگی ۳</div>
+      </section>
+      <section class="plan-placeholders" id="monthlyPlanFields" style="display:none">
+        <div class="plan-placeholder">جای خالی طرح ماهانه ۱</div><div class="plan-placeholder">جای خالی طرح ماهانه ۲</div><div class="plan-placeholder">جای خالی طرح ماهانه ۳</div>
+      </section>
+      <section class="plan-placeholders" id="yearlyPlanFields" style="display:none">
+        <div class="plan-placeholder">جای خالی طرح سالانه ۱</div><div class="plan-placeholder">جای خالی طرح سالانه ۲</div><div class="plan-placeholder">جای خالی طرح سالانه ۳</div>
+      </section>
     </main>
   </div>
   <div class="footer">ساخته شده با ❤️ برای دستیار شخصی تو | DOC AI 🤖</div>
@@ -551,6 +583,7 @@ function switchSection(section){
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
   document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
   document.getElementById("billingMain").style.display=billingActive?"flex":"none";
+  document.getElementById("plansMain").style.display="none";
   document.getElementById("aiSidebarContent").style.display=aiActive?"flex":"none";
   document.getElementById("rubikaSidebarContent").style.display=rubikaActive?"flex":"none";
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
@@ -640,50 +673,25 @@ let billingState={premium:false,configured:false,priceToman:null,expiresAt:null}
 async function refreshBillingStatus(){
   const status=document.getElementById("billingStatusText");
   const note=document.getElementById("billingConfigNote");
-  const buy=document.getElementById("startPremiumPaymentButton");
-  status.textContent="";
-  try{
-    const data=await api("/billing/status");
-    billingState=data;
-    if(data.premium){
-      const expiry=data.expiresAt?new Date(data.expiresAt).toLocaleString("fa-IR"):"";
-      status.textContent="✅ اشتراک ویژه فعال است."+(expiry?"\\nاعتبار تا: "+expiry:"");
-      buy.textContent="تمدید اشتراک با زرین‌پال";
-    }else{
-      status.textContent="";
-      buy.textContent="خرید اشتراک";
-    }
-    if(data.configured){
-      note.textContent=data.sandbox
-        ?"حالت آزمایشی زرین‌پال فعال است؛ پرداخت آزمایشی پول واقعی جابه‌جا نمی‌کند."
-        :"درگاه زرین‌پال برای پرداخت واقعی پیکربندی شده است.";
-    }else{
-      note.textContent="پرداخت هنوز فعال نشده است؛ مدیر سایت باید ZARINPAL_MERCHANT_ID و PREMIUM_30D_PRICE_TOMAN را در تنظیمات محیطی سرور ثبت کند.";
-    }
-    buy.disabled=!data.configured;
-  }catch(error){
-    status.textContent="❌ "+(error.message||"وضعیت اشتراک دریافت نشد.");
-    buy.disabled=true;
-  }
+  const buy=document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
+  document.getElementById("billingMain").style.display="none";
+  document.getElementById("plansMain").style.display="flex";
+  activeSection="plans";
+  showPlanCategory("weekly");
+});
+function showPlanCategory(category){
+  ["weekly","monthly","yearly"].forEach(name=>{
+    document.getElementById(name+"PlanFields").style.display=name===category?"grid":"none";
+    document.querySelector('[data-plan-category="'+name+'"]').classList.toggle("active",name===category);
+  });
 }
-
-document.getElementById("startPremiumPaymentButton").addEventListener("click",async()=>{
-  const button=document.getElementById("startPremiumPaymentButton");
-  const status=document.getElementById("billingStatusText");
-  button.disabled=true;
-  button.textContent="⏳ در حال ایجاد پرداخت...";
-  try{
-    const data=await api("/billing/create",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({})
-    });
-    window.location.href=data.paymentUrl;
-  }catch(error){
-    status.textContent="❌ "+(error.message||"ساخت درخواست پرداخت ناموفق بود.");
-    button.disabled=false;
-    button.textContent="خرید اشتراک";
-  }
+document.querySelectorAll("[data-plan-category]").forEach(button=>{
+  button.addEventListener("click",()=>showPlanCategory(button.dataset.planCategory));
+});
+document.getElementById("backToBillingButton").addEventListener("click",()=>{
+  document.getElementById("plansMain").style.display="none";
+  document.getElementById("billingMain").style.display="flex";
+  activeSection="billing";
 });
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));

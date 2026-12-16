@@ -64,7 +64,7 @@ function createSession(username) {
 
 function isAuthenticated(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\\s*)doc_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
 
   if (!match) return false;
 

@@ -302,7 +302,7 @@ async function initializeDatabase() {
   } else {
     const created = await db.query(
       "INSERT INTO doc_conversations (title, owner_username) VALUES ($1, $2) RETURNING id",
-      ["گفتگوی قبلی", USERNAME || "doc-main"]
+      ["گفتگوی قبلی", String(USERNAME || "doc-main").toLowerCase()]
     );
     defaultConversationId = created.rows[0].id;
   }

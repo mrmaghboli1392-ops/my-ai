@@ -381,7 +381,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <div>✓ اتصال ربات روبیکا به DOC</div>
         </div>
         <div class="billing-status" id="billingStatusText" aria-live="polite">در حال بررسی وضعیت اشتراک...</div>
-        <button class="primary-btn billing-buy-btn" id="startPremiumPaymentButton" type="button">پرداخت با زرین‌پال</button>
+        <button class="primary-btn billing-buy-btn" id="startPremiumPaymentButton" type="button">خرید اشتراک</button>
         <div class="billing-footnote" id="billingConfigNote">پرداخت پس از تأیید زرین‌پال فعال می‌شود.</div>
       </section>
       <p class="billing-security-note">پرداخت از سمت سرور تأیید می‌شود و فقط پس از تأیید موفق، اشتراک فعال خواهد شد.</p>
@@ -651,7 +651,7 @@ async function refreshBillingStatus(){
       buy.textContent="تمدید اشتراک با زرین‌پال";
     }else{
       status.textContent="";
-      buy.textContent="پرداخت با زرین‌پال";
+      buy.textContent="خرید اشتراک";
     }
     if(data.configured){
       note.textContent=data.sandbox
@@ -682,7 +682,7 @@ document.getElementById("startPremiumPaymentButton").addEventListener("click",as
   }catch(error){
     status.textContent="❌ "+(error.message||"ساخت درخواست پرداخت ناموفق بود.");
     button.disabled=false;
-    button.textContent="پرداخت با زرین‌پال";
+    button.textContent="خرید اشتراک";
   }
 });
 

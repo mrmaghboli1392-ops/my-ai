@@ -673,7 +673,7 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
-  if(section==="rubika" && !billingState.premium){
+  if(section==="rubika" && !billingState.premium && currentUser?.isAdmin!==true){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
     }
@@ -763,7 +763,7 @@ async function refreshRubikaConversations(){
 }
 
 async function summarizeSelectedRubikaConversation(){
-  if(!billingState.premium){
+  if(!billingState.premium && currentUser?.isAdmin!==true){
     switchSection("billing");
     return;
   }

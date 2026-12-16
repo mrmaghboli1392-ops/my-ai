@@ -18,6 +18,8 @@ button,input{font-family:inherit}button{cursor:pointer}
 .header h1{margin:0;font-size:23px}.header p{margin:5px 0 0;color:#e6eaff;font-size:12px}.header-buttons{display:flex;gap:8px}
 .icon-btn{border:1px solid #ffffff55;background:#ffffff20;color:white;border-radius:12px;padding:10px 12px;font-size:17px}
 #loginPanel{max-width:470px;min-height:auto;margin:auto;padding:28px 24px;text-align:center}
+.auth-tabs{display:flex;gap:8px;margin-top:18px;padding:5px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}.auth-tab{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:13px}.auth-tab.active{background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;font-weight:700}
+.profile-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}.profile-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--panel2);font-size:20px}.profile-details{min-width:0;display:grid;gap:2px}.profile-details strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-details small{font-size:10px;color:var(--muted);direction:ltr;text-align:right}
 .login-logo{font-size:65px;animation:float 3s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 h2{margin:10px 0}.subtitle{color:var(--muted);font-size:13px;line-height:2}
 input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);outline:none;font-size:14px}
@@ -293,12 +295,21 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 <section class="panel" id="loginPanel">
   <div class="login-logo">🤖</div><h1>DOC AI</h1><h2>سلام، خوش آمدی! 👋</h2>
   <p class="subtitle">✨ دستیار هوش مصنوعی شخصی تو ✨<br>برای ورود اطلاعات حساب خودت را وارد کن.</p>
+  <div class="auth-tabs"><button type="button" class="auth-tab active" id="loginModeButton">ورود</button><button type="button" class="auth-tab" id="registerModeButton">ثبت‌نام</button></div>
   <form class="login-form" id="loginForm">
     <input id="username" placeholder="👤 نام کاربری" required autocomplete="username">
     <input id="password" type="password" placeholder="🔐 رمز عبور" required autocomplete="current-password">
     <button class="primary-btn" type="submit">🚀 ورود به DOC</button>
   </form>
-  <p class="error" id="loginError"></p><p class="footer">🔒 فضای شخصی و خصوصی DOC</p>
+  <p class="error" id="loginError"></p>
+  <form class="login-form" id="registerForm" style="display:none">
+    <input id="registerDisplayName" placeholder="👤 نام و نام خانوادگی" required maxlength="80" autocomplete="name">
+    <input id="registerUsername" placeholder="🪪 نام کاربری انگلیسی" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_]+" autocomplete="username">
+    <input id="registerPassword" type="password" placeholder="🔐 رمز عبور (حداقل ۸ نویسه)" required minlength="8" maxlength="200" autocomplete="new-password">
+    <input id="registerConfirmPassword" type="password" placeholder="🔐 تکرار رمز عبور" required minlength="8" maxlength="200" autocomplete="new-password">
+    <button class="primary-btn" type="submit">✨ ساخت حساب کاربری</button>
+  </form>
+  <p class="error" id="registerError"></p><p class="footer">🔒 فضای شخصی و خصوصی DOC</p>
 </section>
 
 <section class="panel" id="chatPanel" style="display:none">
@@ -331,7 +342,8 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
       </div>
 
       <div class="sidebar-bottom common-sidebar-bottom">
-        <button class="secondary-btn logout" id="logoutButton">🚪 خروج</button>
+        <div class="profile-card"><div class="profile-avatar">👤</div><div class="profile-details"><strong id="profileDisplayName">محمدرضا مقبولی</strong><small id="profileUsername">@username</small></div></div>
+        <button class="secondary-btn logout" id="logoutButton">🚪 خروج از حساب کاربری</button>
       </div>
     </aside>
     <main class="chat-main" id="chatMain">
@@ -475,6 +487,9 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 const loginPanel=document.getElementById("loginPanel");
 const chatPanel=document.getElementById("chatPanel");
 const loginError=document.getElementById("loginError");
+let currentUser=null;
+function setProfile(user){currentUser=user||null;document.getElementById("profileDisplayName").textContent=user?.displayName||"کاربر DOC";document.getElementById("profileUsername").textContent=user?.username?"@"+user.username:"";}
+function setAuthMode(mode){const registering=mode==="register";document.getElementById("loginForm").style.display=registering?"none":"grid";document.getElementById("registerForm").style.display=registering?"grid":"none";document.getElementById("loginModeButton").classList.toggle("active",!registering);document.getElementById("registerModeButton").classList.toggle("active",registering);document.getElementById("loginError").textContent="";document.getElementById("registerError").textContent="";}
 const messages=document.getElementById("messages");
 const conversationList=document.getElementById("conversationList");
 let activeConversationId=null;
@@ -541,12 +556,23 @@ async function loadWorkspace(){
   await selectConversation(conversations[0].id);
 }
 
+document.getElementById("loginModeButton").addEventListener("click",()=>setAuthMode("login"));
+document.getElementById("registerModeButton").addEventListener("click",()=>setAuthMode("register"));
 document.getElementById("loginForm").addEventListener("submit",async e=>{
   e.preventDefault();loginError.textContent="";
   try{
     await api("/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("username").value,password:document.getElementById("password").value})});
-    document.getElementById("password").value="";showChat();await loadWorkspace();
+    const me=await api("/me");setProfile(me.user);document.getElementById("password").value="";showChat();await loadWorkspace();
   }catch(err){loginError.textContent=err.message||"ورود ناموفق بود."}
+});
+document.getElementById("registerForm").addEventListener("submit",async e=>{
+  e.preventDefault();const error=document.getElementById("registerError");error.textContent="";
+  const password=document.getElementById("registerPassword").value;
+  const confirmPassword=document.getElementById("registerConfirmPassword").value;
+  try{
+    await api("/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({displayName:document.getElementById("registerDisplayName").value,username:document.getElementById("registerUsername").value,password,confirmPassword})});
+    const me=await api("/me");setProfile(me.user);document.getElementById("registerForm").reset();showChat();await loadWorkspace();
+  }catch(err){error.textContent=err.message||"ثبت‌نام ناموفق بود."}
 });
 document.getElementById("newChatButton").addEventListener("click",async()=>{
   try{await createConversation()}catch(e){alert(e.message)}
@@ -860,7 +886,7 @@ document.getElementById("rubikaDisconnectButton").addEventListener("click",async
 });
 
 document.getElementById("logoutButton").addEventListener("click",async()=>{
-  try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;showLogin()}
+  try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;setProfile(null);showLogin()}
 });
 document.getElementById("themeButton").addEventListener("click",()=>{
   document.body.classList.toggle("light");const light=document.body.classList.contains("light");
@@ -872,6 +898,7 @@ async function initializeLogin(){
   try{
     const response=await fetch("/me",{credentials:"same-origin"});
     if(response.ok){
+      const me=await response.json();setProfile(me.user);
       showChat();
       await loadWorkspace();
       const billingResult=new URLSearchParams(window.location.search).get("billing");

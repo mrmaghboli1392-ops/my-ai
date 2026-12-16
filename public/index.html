@@ -140,6 +140,19 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
  .hint{font-size:9px}
 }
 
+
+/* Keep the section navigation on the right and the working area on the left. */
+.workspace{direction:ltr;grid-template-columns:minmax(0,1fr) 275px}
+.workspace>.sidebar{grid-column:2;grid-row:1;direction:rtl}
+.workspace>.chat-main,.workspace>.rubika-main{grid-column:1;grid-row:1;direction:rtl}
+@media(max-width:900px){
+  .workspace{grid-template-columns:minmax(0,1fr) 230px}
+}
+@media(max-width:760px){
+  .workspace{direction:rtl;grid-template-columns:1fr}
+  .workspace>.sidebar,.workspace>.chat-main,.workspace>.rubika-main{grid-column:1;grid-row:auto}
+}
+
 </style>
 </head>
 <body>

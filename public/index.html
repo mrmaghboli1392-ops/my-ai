@@ -523,7 +523,9 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
             <li>سطح هوش مصنوعی: ضعیف</li>
             <li>۵ عکس در روز</li><li>اتصال ۱ ربات</li>
           </ul>
-          <div class="plan-card-price">۱۰٬۰۰۰ تومان</div>
+          <div class="plan-card-price">رایگان</div>
+          <button type="button" class="primary-btn" id="claimFreeWeeklyButton">دریافت اشتراک رایگان</button>
+          <p id="freeWeeklyClaimStatus" class="hint" role="status">این پیشنهاد برای هر حساب فقط یک‌بار قابل دریافت است.</p>
         </article><article class="plan-card">
           <div class="plan-card-level">متوسط</div>
           <div class="plan-card-duration">هفتگی</div>
@@ -930,6 +932,23 @@ async function refreshBillingStatus(){
     note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
   }
 }
+document.getElementById("claimFreeWeeklyButton").addEventListener("click",async()=>{
+  const button=document.getElementById("claimFreeWeeklyButton");
+  const status=document.getElementById("freeWeeklyClaimStatus");
+  button.disabled=true;
+  button.textContent="⏳ در حال فعال‌سازی...";
+  status.textContent="در حال ثبت اشتراک رایگان هفت‌روزه...";
+  try{
+    const data=await api("/billing/free-weekly",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+    status.textContent="✅ اشتراک رایگان هفت‌روزه فعال شد.";
+    button.textContent="اشتراک فعال شد";
+    await refreshBillingStatus();
+  }catch(error){
+    status.textContent="❌ "+(error.message||"فعال‌سازی ناموفق بود.");
+    button.disabled=false;
+    button.textContent="دریافت اشتراک رایگان";
+  }
+});
 document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
   document.getElementById("billingMain").style.display="none";
   document.getElementById("plansMain").style.display="flex";

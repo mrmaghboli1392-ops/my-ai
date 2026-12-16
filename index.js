@@ -56,21 +56,36 @@ function sign(value) {
 
 function createSession(username) {
   const expires = Date.now() + SESSION_DURATION;
-  const payload = `${username}.${expires}`;
-  return `${payload}.${sign(payload)}`;
+  // Encode the username so dots or other punctuation cannot break cookie parsing.
+  const encodedUsername = Buffer.from(username, "utf8").toString("base64url");
+  const payload = `${encodedUsername}.${expires}`;
+  return `${payload}.${sign(payload)`;
 }
 
 function isAuthenticated(req) {
   const cookie = req.headers.cookie || "";
-  const match = cookie.match(/(?:^|;\s*)doc_session=([^;]+)/);
+  const match = cookie.match(/(?:^|;\\s*)doc_session=([^;]+)/);
 
   if (!match) return false;
 
-  const parts = decodeURIComponent(match[1]).split(".");
+  let token;
+  try {
+    token = decodeURIComponent(match[1]);
+  } catch {
+    return false;
+  }
+
+  const parts = token.split(".");
   if (parts.length !== 3) return false;
 
-  const [username, expires, signature] = parts;
-  const payload = `${username}.${expires}`;
+  const [encodedUsername, expires, signature] = parts;
+  let username;
+  try {
+    username = Buffer.from(encodedUsername, "base64url").toString("utf8");
+  } catch {
+    return false;
+  }
+  const payload = `${encodedUsername}.${expires}`;
 
   if (username !== USERNAME) return false;
   if (!Number.isFinite(Number(expires))) return false;

@@ -141,17 +141,52 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 }
 
 
-/* Keep the section navigation on the right and the working area on the left. */
-.workspace{direction:ltr;grid-template-columns:minmax(0,1fr) 275px}
-.workspace>.sidebar{grid-column:2;grid-row:1;direction:rtl}
-.workspace>.chat-main,.workspace>.rubika-main{grid-column:1;grid-row:1;direction:rtl}
+/* Force DOC section navigation to the RIGHT on desktop. */
+.workspace{
+  display:flex !important;
+  flex-direction:row !important;
+  direction:ltr !important;
+}
+.workspace > .sidebar{
+  order:2 !important;
+  flex:0 0 275px !important;
+  width:275px !important;
+  grid-column:auto !important;
+  grid-row:auto !important;
+  direction:rtl !important;
+}
+.workspace > .chat-main,
+.workspace > .rubika-main{
+  order:1 !important;
+  flex:1 1 0 !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  margin:0 !important;
+  grid-column:auto !important;
+  grid-row:auto !important;
+  direction:rtl !important;
+}
 @media(max-width:900px){
-  .workspace{grid-template-columns:minmax(0,1fr) 230px}
+  .workspace > .sidebar{
+    flex-basis:230px !important;
+    width:230px !important;
+  }
 }
 @media(max-width:760px){
-  .workspace{direction:rtl;grid-template-columns:1fr}
-  .workspace>.sidebar,.workspace>.chat-main,.workspace>.rubika-main{grid-column:1;grid-row:auto}
+  .workspace{
+    flex-direction:column !important;
+    direction:rtl !important;
+  }
+  .workspace > .sidebar,
+  .workspace > .chat-main,
+  .workspace > .rubika-main{
+    order:initial !important;
+    flex:initial !important;
+    width:100% !important;
+  }
 }
+
 
 </style>
 </head>

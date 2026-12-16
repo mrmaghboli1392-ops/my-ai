@@ -240,6 +240,22 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 .billing-buy-btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #34206e,0 16px 25px #0005}
 .billing-buy-btn:active{transform:translateY(3px);box-shadow:0 3px 0 #34206e,0 7px 12px #0004}
 .billing-status{box-shadow:inset 0 2px 8px #0002;text-shadow:0 1px 3px #0002}
+
+/* Red subscription reminder slides down when a locked feature is clicked again. */
+#premiumRequiredNotice{
+  position:relative;z-index:5;max-height:0;opacity:0;overflow:hidden;
+  padding:0 16px;margin:0 18px;border:0 solid #ff4d5d;border-radius:12px;
+  background:linear-gradient(110deg,#5b101b,#a9152b);color:#fff;
+  text-align:center;font-size:14px;font-weight:900;line-height:1.9;
+  transform:translateY(-18px);
+  transition:max-height .28s ease,opacity .28s ease,transform .28s ease,padding .28s ease,margin .28s ease,border-width .28s ease;
+}
+#premiumRequiredNotice.show{
+  max-height:90px;opacity:1;padding:12px 16px;margin:12px 18px;
+  border-width:1px;transform:translateY(0);
+  box-shadow:0 8px 22px #b51b3344;
+}
+
 </style>
 </head>
 <body>
@@ -260,6 +276,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
     <div class="brand"><div class="logo">🤖</div><div><h1>DOC AI</h1><p>✨ دستیار هوشمند شخصی تو</p></div></div>
     <div class="header-buttons"><button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button></div>
   </header>
+  <div id="premiumRequiredNotice" role="alert" aria-live="assertive">برای ادامه نیاز به خرید اشتراک است.</div>
   <div class="workspace">
     <aside class="sidebar">
       <div class="section-nav">
@@ -507,8 +524,22 @@ let activeSection="ai";
 let rubikaConversations=[];
 let selectedRubikaChatId=null;
 
+let premiumNoticeTimer=null;
+function showPremiumRequiredNotice(){
+  const notice=document.getElementById("premiumRequiredNotice");
+  if(!notice)return;
+  notice.classList.remove("show");
+  void notice.offsetHeight;
+  notice.classList.add("show");
+  if(premiumNoticeTimer)clearTimeout(premiumNoticeTimer);
+  premiumNoticeTimer=setTimeout(()=>notice.classList.remove("show"),4500);
+}
+
 function switchSection(section){
   if(["rubika","connect"].includes(section) && !billingState.premium){
+    if(activeSection==="billing" && section==="rubika"){
+      showPremiumRequiredNotice();
+    }
     section="billing";
   }
   activeSection=section;

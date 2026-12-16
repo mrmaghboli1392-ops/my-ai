@@ -332,8 +332,8 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
     <main class="billing-main" id="billingMain" style="display:none">
       <div class="billing-header">
         <p class="eyebrow">امکانات ویژه DOC</p>
-        <h2>اشتراک ویژه DOC</h2>
-        <p>با خرید اشتراک ۳۰ روزه، خلاصه‌ساز گفتگوهای روبیکا و اتصال ربات روبیکا برای حساب فعلی فعال می‌شوند.</p>
+        <h2>برای استفاده از این قابلیت، اشتراک ویژه لازم است</h2>
+        <p>برای ورود به خلاصه‌ساز روبیکا یا اتصال ربات، ابتدا اشتراک ویژه ۳۰ روزه را تهیه کن.</p>
       </div>
       <section class="billing-card">
         <div class="billing-plan-icon">⭐</div>
@@ -492,7 +492,7 @@ function switchSection(section){
   if(["rubika","connect"].includes(section) && !billingState.premium){
     section="billing";
     document.getElementById("billingStatusText").textContent=
-      "🔒 این قابلیت ویژه است. برای فعال‌سازی، اشتراک ۳۰ روزه را تهیه کن.";
+      "🔒 برای استفاده از این قابلیت ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
   }
   activeSection=section;
   const aiActive=section==="ai";
@@ -563,6 +563,11 @@ async function refreshRubikaConversations(){
 }
 
 async function summarizeSelectedRubikaConversation(){
+  if(!billingState.premium){
+    switchSection("billing");
+    document.getElementById("billingStatusText").textContent="🔒 برای ساخت خلاصه گفتگو، ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
+    return;
+  }
   if(!selectedRubikaChatId)return;
   const button=document.getElementById("rubikaSummarizeButton");
   const output=document.getElementById("rubikaSummaryOutput");
@@ -672,6 +677,11 @@ async function refreshRubikaConnectionStatus(){
 
 document.getElementById("rubikaConnectForm").addEventListener("submit",async event=>{
   event.preventDefault();
+  if(!billingState.premium){
+    switchSection("billing");
+    document.getElementById("billingStatusText").textContent="🔒 برای اتصال ربات روبیکا، ابتدا اشتراک ویژه ۵۰٬۰۰۰ تومانی را تهیه کن.";
+    return;
+  }
   const input=document.getElementById("rubikaTokenInput");
   const button=document.getElementById("rubikaConnectButton");
   const status=document.getElementById("rubikaConnectionStatus");

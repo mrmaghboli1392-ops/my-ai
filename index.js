@@ -345,7 +345,7 @@ app.get("/billing/status", requireLogin, async (req, res) => {
   try {
     const result = await db.query(
       "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
-      [BILLING_USER_KEY]
+      [req.username]
     );
     const expiresAt = result.rows[0]?.expires_at || null;
     const active = Boolean(expiresAt && new Date(expiresAt).getTime() > Date.now());
@@ -380,7 +380,7 @@ app.post("/billing/create", requireLogin, async (req, res) => {
 
     const order = await db.query(
       "INSERT INTO doc_payments (user_key, amount_toman, amount_rial, duration_days, status) VALUES ($1, $2, $3, 30, 'pending') RETURNING id",
-      [BILLING_USER_KEY, amountToman, amountRial]
+      [req.username, amountToman, amountRial]
     );
     paymentId = order.rows[0].id;
 

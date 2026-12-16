@@ -214,8 +214,8 @@ async function initializeDatabase() {
 
   await db.query("CREATE TABLE IF NOT EXISTS doc_users (id BIGSERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await db.query("ALTER TABLE doc_users ALTER COLUMN password_hash DROP NOT NULL");
-  await db.query("ALTER TABLE doc_users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT $user$");
-  await db.query("UPDATE doc_users SET role = CASE WHEN username = $1 THEN $admin$ ELSE $user$ END", [ADMIN_USERNAME]);
+  await db.query("ALTER TABLE doc_users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'user'");
+  await db.query("UPDATE doc_users SET role = CASE WHEN username = $1 THEN 'admin' ELSE 'user' END", [ADMIN_USERNAME]);
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_oauth_accounts (
       provider TEXT NOT NULL CHECK (provider IN ('google', 'github')),

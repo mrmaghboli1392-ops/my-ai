@@ -109,6 +109,10 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 .pishghadam-platforms{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:24px 0 14px}
 .pishghadam-platforms span{padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--panel);font-size:12px;font-weight:800}
 .pishghadam-hero .pishghadam-note{font-size:11px!important;line-height:2!important;opacity:.85}
+.pishghadam-crown{font-size:52px;line-height:1;margin:0 auto 14px;filter:drop-shadow(0 8px 12px #d4a01766)}
+.pishghadam-subscription-notice{margin:20px auto 0;max-width:760px;padding:16px 18px;border:1px solid #d6a63b66;border-radius:18px;background:linear-gradient(135deg,#d6a63b18,#8e6ad018);display:grid;gap:10px;justify-items:center}
+.pishghadam-subscription-notice p{margin:0;color:var(--text);font-size:13px;line-height:2}
+.pishghadam-subscription-notice .primary-btn{max-width:260px;width:100%}
 .pishghadam-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pishghadam-feature-card{padding:24px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pishghadam-app-logo{width:88px;height:88px;object-fit:contain;border-radius:20px;background:#fff;padding:7px;box-shadow:0 8px 22px #00000018}.pishghadam-feature-card h3{margin:0;font-size:17px}.pishghadam-feature-card p{flex:1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:2}
@@ -379,6 +383,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
     </main>
     <main class="pishghadam-main" id="pishghadamMain" style="display:none">
       <section class="pishghadam-hero">
+        <div class="pishghadam-crown" aria-hidden="true">👑</div>
         <div class="pishghadam-orb">✦</div>
         <p class="eyebrow">دستیار هوشمند پیام‌رسان‌ها</p>
         <h2>پیشقدم؛ پاسخ‌گوی هوشمند شما</h2>
@@ -387,6 +392,10 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <span>روبیکا</span><span>بله</span><span>سروش</span><span>شاد</span><span>و سایر پیام‌رسان‌ها</span>
         </div>
         <p class="pishghadam-note">اتصال ربات‌های روبیکا و بله از طریق توکن رسمی هر پیام‌رسان انجام می‌شود. اتصال سروش و شاد هنوز در دست توسعه است.</p>
+        <div class="pishghadam-subscription-notice" id="pishghadamSubscriptionNotice" style="display:none" role="note">
+          <p>برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، به اشتراک ویژه نیاز دارید.</p>
+          <button class="primary-btn" id="pishghadamBuySubscriptionButton" type="button">👑 خرید اشتراک</button>
+        </div>
       </section>
       <section class="pishghadam-feature-grid">
         <article class="pishghadam-feature-card"><img class="pishghadam-app-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="آیکون رنگارنگ اپلیکیشن روبیکا" loading="lazy"><h3>ربات روبیکا</h3><p>اتصال ربات روبیکا به DOC برای دریافت پیام‌ها و پاسخ‌گویی هوشمند.</p><button class="primary-btn" id="rubikaConnectSectionButton" type="button" onclick="(function(){['chatMain','pishghadamMain','rubikaMain','baleConnectMain','messengerPlaceholderMain','billingMain','plansMain'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display='none';});var target=document.getElementById('botConnectMain');if(target)target.style.display='flex';var ai=document.getElementById('aiSidebarContent');if(ai)ai.style.display='none';var side=document.getElementById('rubikaSidebarContent');if(side)side.style.display='none';window.location.hash='rubika-connect';})()">اتصال ربات روبیکا</button></article>
@@ -689,6 +698,13 @@ function switchSection(section){
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
+  if(pishghadamActive){
+    const notice=document.getElementById("pishghadamSubscriptionNotice");
+    notice.style.display="none";
+    refreshBillingStatus().then(()=>{
+      notice.style.display=(!billingState.premium && currentUser?.isAdmin!==true)?"grid":"none";
+    });
+  }
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
   document.getElementById("botConnectMain").style.display=connectActive?"flex":"none";
   document.getElementById("baleConnectMain").style.display=baleActive?"flex":"none";
@@ -840,6 +856,7 @@ document.getElementById("backToBillingButton").addEventListener("click",()=>{
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
+document.getElementById("pishghadamBuySubscriptionButton").addEventListener("click",()=>switchSection("billing"));
 document.getElementById("rubikaSectionButton")?.addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
 document.getElementById("baleConnectSectionButton").addEventListener("click",()=>switchSection("bale"));

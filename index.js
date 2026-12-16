@@ -282,6 +282,13 @@ async function initializeDatabase() {
   `);
 
   await db.query(`
+    CREATE TABLE IF NOT EXISTS doc_free_plan_claims (
+      user_key TEXT PRIMARY KEY,
+      claimed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+
+  await db.query(`
     CREATE TABLE IF NOT EXISTS doc_payments (
       id BIGSERIAL PRIMARY KEY,
       user_key TEXT NOT NULL,
@@ -422,6 +429,34 @@ app.get("/billing/status", requireLogin, async (req, res) => {
   } catch (error) {
     console.error("Billing status error:", error.message);
     res.status(500).json({ error: "دریافت وضعیت اشتراک ناموفق بود." });
+  }
+});
+
+app.post("/billing/free-weekly", requireLogin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const claim = await client.query(
+      "INSERT INTO doc_free_plan_claims (user_key) VALUES ($1) ON CONFLICT (user_key) DO NOTHING RETURNING user_key",
+      [req.username]
+    );
+    if (!claim.rows.length) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "اشتراک رایگان هفتگی را قبلاً برای این حساب دریافت کرده‌ای." });
+    }
+    const subscription = await client.query(
+      "INSERT INTO doc_subscriptions (user_key, expires_at, updated_at) VALUES ($1, NOW() + INTERVAL '7 days', NOW()) ON CONFLICT (user_key) DO UPDATE SET expires_at = GREATEST(doc_subscriptions.expires_at, NOW()) + INTERVAL '7 days', updated_at = NOW() RETURNING expires_at",
+      [req.username]
+    );
+    await client.query("COMMIT");
+    res.json({ success: true, expiresAt: subscription.rows[0].expires_at, durationDays: 7 });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Free weekly subscription error:", error.message);
+    res.status(500).json({ error: "فعال‌سازی اشتراک رایگان ناموفق بود." });
+  } finally {
+    client.release();
   }
 });
 

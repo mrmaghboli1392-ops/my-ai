@@ -393,13 +393,9 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
       <section class="pishghadam-hero">
         <div class="pishghadam-crown" aria-hidden="true">👑</div>
         <div class="pishghadam-orb">✦</div>
-        <p class="eyebrow">دستیار هوشمند پیام‌رسان‌ها</p>
+        <p class="eyebrow">دستیار هوشمند DOC</p>
         <h2>پیشقدم؛ پاسخ‌گوی هوشمند شما</h2>
-        <p>پیشقدم برای اتصال ربات‌های پیام‌رسان‌ها به DOC ساخته شده است. ربات شما می‌تواند به‌جای شما، به پرسش‌های افرادی که خودتان انتخاب می‌کنید پاسخ بدهد؛ سریع، هوشمند و بر اساس راهنمایی‌هایی که برای آن مشخص می‌کنید.</p>
-        <div class="pishghadam-platforms" aria-label="پیام‌رسان‌های هدف">
-          <span>روبیکا</span><span>بله</span><span>سروش</span><span>شاد</span><span>و سایر پیام‌رسان‌ها</span>
-        </div>
-        <p class="pishghadam-note">اتصال ربات‌های روبیکا و بله از طریق توکن رسمی هر پیام‌رسان انجام می‌شود. اتصال سروش و شاد هنوز در دست توسعه است.</p>
+        <p>پیشقدم برای پاسخ‌گویی هوشمند به پیام‌ها ساخته شده است. ربات شما می‌تواند به پرسش‌های افرادی که خودتان انتخاب می‌کنید پاسخ بدهد؛ سریع، هوشمند و بر اساس راهنمایی‌هایی که برای آن مشخص می‌کنید.</p>
         <div class="pishghadam-subscription-notice" id="pishghadamSubscriptionNotice" style="display:none" role="note">
           <p>برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، به اشتراک ویژه نیاز دارید.</p>
           <button class="primary-btn" id="pishghadamBuySubscriptionButton" type="button">👑 خرید اشتراک</button>
@@ -699,7 +695,7 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
-  if(section==="rubika" && !billingState.premium && currentUser?.isAdmin!==true){
+  if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
     }
@@ -719,7 +715,7 @@ function switchSection(section){
     const notice=document.getElementById("pishghadamSubscriptionNotice");
     notice.style.display="grid";
     refreshBillingStatus().then(()=>{
-      notice.style.display=(!billingState.premium || currentUser?.isAdmin===true)?"grid":"none";
+      notice.style.display=hasPremiumAccess()?"none":"grid";
     });
   }
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
@@ -796,7 +792,7 @@ async function refreshRubikaConversations(){
 }
 
 async function summarizeSelectedRubikaConversation(){
-  if(!billingState.premium && currentUser?.isAdmin!==true){
+  if(!hasPremiumAccess()){
     switchSection("billing");
     return;
   }
@@ -822,6 +818,8 @@ async function summarizeSelectedRubikaConversation(){
 }
 
 let billingState={premium:false,configured:false,priceToman:null,expiresAt:null};
+function isAdminUser(){return currentUser?.isAdmin===true||currentUser?.role==="admin";}
+function hasPremiumAccess(){return isAdminUser()||Boolean(billingState.premium);}
 
 async function refreshBillingStatus(){
   const status=document.getElementById("billingStatusText");
@@ -903,7 +901,7 @@ async function refreshBaleConnectionStatus(){
 }
 document.getElementById("baleConnectForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  if(!billingState.premium){switchSection("billing");return;}
+  if(!hasPremiumAccess()){switchSection("billing");return;}
   const input=document.getElementById("baleTokenInput");
   const button=document.getElementById("baleConnectButton");
   const status=document.getElementById("baleConnectionStatus");
@@ -952,7 +950,7 @@ async function refreshRubikaConnectionStatus(){
 
 document.getElementById("rubikaConnectForm").addEventListener("submit",async event=>{
   event.preventDefault();
-  if(!billingState.premium){
+  if(!hasPremiumAccess()){
     switchSection("billing");
     return;
   }

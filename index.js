@@ -109,11 +109,17 @@ function requireAdmin(req, res, next) {
 }
 
 function requireMainAccount(req, res, next) {
-  if (req.username !== String(USERNAME || "").toLowerCase()) return res.status(403).json({ error: "این اتصال فعلاً فقط برای حساب اصلی DOC فعال است." });
+  const isMainAccount = req.username === String(USERNAME || "").toLowerCase();
+  const isAdminAccount = req.role === "admin" && req.username === ADMIN_USERNAME;
+  if (!isMainAccount && !isAdminAccount) return res.status(403).json({ error: "این اتصال فعلاً فقط برای حساب اصلی یا مدیر DOC فعال است." });
   next();
 }
 
 async function requirePremium(req, res, next) {
+  if (req.role === "admin" && req.username === ADMIN_USERNAME) {
+    req.premiumExpiresAt = null;
+    return next();
+  }
   if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
   try {
     const result = await db.query(
@@ -136,6 +142,7 @@ async function requirePremium(req, res, next) {
 }
 
 async function hasPremiumSubscription() {
+  if (ADMIN_USERNAME === BILLING_USER_KEY) return true;
   if (!db) return false;
   const result = await db.query(
     "SELECT expires_at FROM doc_subscriptions WHERE user_key = $1",
@@ -404,7 +411,7 @@ app.get("/billing/status", requireLogin, async (req, res) => {
       [req.username]
     );
     const expiresAt = result.rows[0]?.expires_at || null;
-    const active = Boolean(expiresAt && new Date(expiresAt).getTime() > Date.now());
+    const active = (req.role === "admin" && req.username === ADMIN_USERNAME) || Boolean(expiresAt && new Date(expiresAt).getTime() > Date.now());
     res.json({
       premium: active,
       expiresAt,

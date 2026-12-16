@@ -526,7 +526,6 @@ function switchSection(section){
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
   document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
   document.getElementById("rubikaConnectSectionButton").classList.toggle("active",connectActive);
-  document.getElementById("billingSectionButton").classList.toggle("active",billingActive);
   if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
@@ -660,7 +659,6 @@ document.getElementById("startPremiumPaymentButton").addEventListener("click",as
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("rubikaSectionButton").addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton").addEventListener("click",()=>switchSection("connect"));
-document.getElementById("billingSectionButton").addEventListener("click",()=>switchSection("billing"));
 document.getElementById("rubikaRefreshButton").addEventListener("click",()=>{
   refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";

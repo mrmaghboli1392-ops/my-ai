@@ -19,7 +19,7 @@ const DATABASE_URL = process.env.DATABASE_URL;
 
 const ZARINPAL_MERCHANT_ID = process.env.ZARINPAL_MERCHANT_ID || "";
 const ZARINPAL_SANDBOX = process.env.ZARINPAL_SANDBOX === "true";
-const PREMIUM_30D_PRICE_TOMAN = Number.parseInt(process.env.PREMIUM_30D_PRICE_TOMAN || "0", 10);
+const PREMIUM_30D_PRICE_TOMAN = 50000;
 const APP_BASE_URL = process.env.APP_BASE_URL || "https://my-ai-yn95.onrender.com";
 const BILLING_USER_KEY = USERNAME || "doc-main";
 

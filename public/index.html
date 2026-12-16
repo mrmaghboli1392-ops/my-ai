@@ -57,6 +57,58 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
 .footer{text-align:center;color:var(--muted);font-size:10px;padding:13px}
 .typing{display:flex;gap:5px;padding:8px}.typing span{width:7px;height:7px;background:var(--blue);border-radius:50%;animation:bounce .7s infinite alternate}.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}@keyframes bounce{to{transform:translateY(-6px);opacity:.4}}
 @media(max-width:760px){.container{padding:6px}.panel{min-height:calc(100vh - 12px);border-radius:15px}.workspace{grid-template-columns:1fr;min-height:0}.sidebar{border-left:0;border-bottom:1px solid var(--border);padding:10px}.conversation-list{flex-direction:row;max-height:none;overflow-x:auto}.conversation{min-width:190px}.side-title{display:none}.sidebar-bottom{display:flex}.sidebar-bottom button{flex:1}.chat-main{padding:11px}.chat-area{height:48vh;min-height:300px}.message{max-width:95%}.header{padding:13px}.header h1{font-size:20px}}
+
+/* DOC AI refreshed assistant workspace */
+body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),radial-gradient(circle at 100% 100%,#287bff16,transparent 35%),var(--bg)}
+.container{width:min(1480px,100%);padding:12px}
+.panel{min-height:min(940px,calc(100vh - 24px));border-radius:26px}
+.header{padding:16px 24px;background:linear-gradient(115deg,#203f9f,#5635b4 58%,#7543c8)}
+.brand .logo{width:50px;height:50px;border-radius:17px}
+.workspace{grid-template-columns:275px minmax(0,1fr);min-height:calc(100vh - 135px)}
+.sidebar{padding:18px;background:color-mix(in srgb,var(--panel2) 88%,transparent)}
+.new-chat{min-height:46px;box-shadow:0 8px 24px #438cff22}
+.conversation{transition:background .18s,border-color .18s}
+.conversation:hover{background:var(--panel);border-color:var(--border)}
+.chat-main{padding:26px clamp(16px,4vw,58px);max-width:1100px;width:100%;margin:auto}
+.welcome{text-align:center;padding:24px 0 22px;max-width:760px;margin:0 auto;width:100%}
+.welcome-mark{width:58px;height:58px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:30px;color:white;background:linear-gradient(135deg,var(--blue),var(--purple));box-shadow:0 12px 35px #6b55df55}
+.welcome .eyebrow{font-size:11px;color:var(--purple);font-weight:bold;letter-spacing:.5px;margin:0 0 8px}
+.welcome h2{font-size:clamp(22px,3vw,30px);margin:7px 0 10px}
+.welcome>p:not(.eyebrow){font-size:13px;line-height:2;color:var(--muted);max-width:560px;margin:0 auto}
+.starter-prompts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:24px auto 0}
+.starter-card{display:flex;flex-direction:column;align-items:flex-start;text-align:right;gap:7px;min-height:112px;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);transition:transform .18s,border-color .18s,background .18s}
+.starter-card:hover{transform:translateY(-3px);border-color:var(--blue);background:var(--panel2)}
+.starter-card span{font-size:21px}.starter-card b{font-size:12px}.starter-card small{font-size:10px;color:var(--muted)}
+.chat-area{height:clamp(300px,48vh,590px);max-height:none;background:transparent;border:0;padding:8px 2px}
+.message{font-size:14px;max-width:88%;padding:14px 17px;border-radius:18px}
+.message.bot{background:var(--panel2);border-color:var(--border)}
+.message.user{background:linear-gradient(135deg,#2857a1,#456fc3)}
+.composer{max-width:900px;margin:12px auto 0;width:100%}
+.chat-form{padding:8px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);box-shadow:0 12px 35px #00000014;align-items:flex-end}
+.chat-form textarea{flex:1;min-width:0;max-height:160px;min-height:44px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:14px;line-height:1.8;padding:10px 12px}
+.chat-form textarea:focus{box-shadow:none}
+.chat-form textarea::placeholder{color:var(--muted)}
+.attach-btn{height:44px;min-width:44px;border:0;background:transparent}
+.send-btn{height:44px;min-width:92px;border-radius:14px}
+.hint{text-align:center;font-size:10px;line-height:1.8}
+.active-title{font-size:12px;text-align:center;padding:0 3px 4px}
+.footer{padding:10px}
+@media(max-width:900px){.starter-prompts{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace{grid-template-columns:230px minmax(0,1fr)}}
+@media(max-width:760px){
+ .container{padding:5px}.panel{min-height:calc(100vh - 10px);border-radius:16px}
+ .workspace{grid-template-columns:1fr;min-height:0}
+ .sidebar{border-bottom:1px solid var(--border);padding:9px}
+ .chat-main{padding:12px 10px}
+ .welcome{padding:14px 0}
+ .welcome-mark{width:48px;height:48px;border-radius:16px;font-size:25px}
+ .starter-prompts{gap:7px;margin-top:16px}
+ .starter-card{min-height:94px;padding:10px}
+ .chat-area{height:42vh;min-height:260px}
+ .chat-form{border-radius:16px;padding:6px}
+ .send-btn{min-width:72px;font-size:12px}
+ .hint{font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -93,7 +145,18 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
       </div>
     </aside>
     <main class="chat-main">
-      <div class="welcome"><h2>سلام! من DOC هستم 💙</h2><p>هر سؤالی داری بپرس؛ حتی می‌توانی عکس بفرستی! 📷</p><span class="status"><span class="dot"></span> آماده گفت‌وگو 🚀</span></div>
+      <div class="welcome">
+        <div class="welcome-mark">✦</div>
+        <p class="eyebrow">دستیار هوشمند شخصی تو</p>
+        <h2>امروز چطور می‌تونم کمکت کنم؟</h2>
+        <p>سؤال بپرس، ایده‌پردازی کن، درس بخون، متن بنویس یا عکست رو برای بررسی بفرست.</p>
+        <div class="starter-prompts" id="starterPrompts">
+          <button type="button" class="starter-card" data-prompt="یک موضوع جالب برای یادگیری امروز بهم پیشنهاد بده."><span>💡</span><b>ایده و یادگیری</b><small>یک چیز تازه یاد بگیر</small></button>
+          <button type="button" class="starter-card" data-prompt="این موضوع را ساده و مرحله‌به‌مرحله برایم توضیح بده: "><span>📚</span><b>کمک درسی</b><small>مفاهیم را ساده بفهم</small></button>
+          <button type="button" class="starter-card" data-prompt="برای این موضوع یک متن زیبا و مرتب بنویس: "><span>✍️</span><b>نوشتن متن</b><small>متن و نامه آماده کن</small></button>
+          <button type="button" class="starter-card" data-prompt="برای این مسئله چند راه‌حل کاربردی پیشنهاد بده: "><span>🧠</span><b>حل مسئله</b><small>با هم راه‌حل پیدا کنیم</small></button>
+        </div>
+      </div>
       <div class="active-title" id="activeTitle">گفتگوی جدید</div>
       <div class="chat-area" id="messages" aria-live="polite"></div>
       <div class="composer">
@@ -101,7 +164,7 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #438cff22}
         <form class="chat-form" id="chatForm">
           <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
           <button type="button" class="attach-btn" id="attachButton" title="ارسال عکس">📎</button>
-          <input id="messageInput" placeholder="💬 پیامت را بنویس..." maxlength="4000" autocomplete="off">
+          <textarea id="messageInput" placeholder="برای DOC پیام بنویس..." maxlength="4000" rows="1"></textarea>
           <button class="primary-btn send-btn" type="submit">ارسال 🚀</button>
         </form>
         <div class="hint">📷 فرمت‌های JPG، PNG، WEBP و GIF · حداکثر حجم ۵ مگابایت · عکس پس از تحلیل ذخیره نمی‌شود.</div>
@@ -216,6 +279,14 @@ document.getElementById("imageInput").addEventListener("change",e=>{
 });
 document.getElementById("removeImageButton").addEventListener("click",clearSelectedImage);
 
+document.getElementById("starterPrompts").addEventListener("click",e=>{
+  const card=e.target.closest("[data-prompt]");
+  if(!card)return;
+  const input=document.getElementById("messageInput");
+  input.value=card.dataset.prompt;
+  input.focus();
+  input.setSelectionRange(input.value.length,input.value.length);
+});
 document.getElementById("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();
   const input=document.getElementById("messageInput");

@@ -234,11 +234,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 .billing-card h3{font-size:21px;font-weight:900;text-shadow:0 2px 0 #0005,0 5px 12px #0003}
 .billing-price{font-size:clamp(28px,5vw,36px);font-weight:1000;color:#ffd66b;text-shadow:0 2px 0 #9a5d0b,0 5px 0 #70400a,0 9px 18px #0007;letter-spacing:.3px}
 .billing-features{font-size:13px;font-weight:700;gap:12px}
-.billing-rubika-feature{display:grid;gap:12px!important;padding:16px!important;border:1px solid #d6a83c99!important;background:linear-gradient(120deg,#d9a52a20,#8b5cf620)!important}
-.billing-feature-title{font-size:14px;font-weight:900;line-height:2}
-.billing-rubika-notice{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:14px;background:linear-gradient(120deg,#34275d,#1d3154);border:1px solid #a78bfa88;color:#fff;font-size:clamp(14px,2vw,17px);font-weight:900;line-height:1.9;box-shadow:0 6px 0 #090f20,0 12px 22px #0005,inset 0 1px 0 #ffffff35}
-.billing-lock-emoji{font-size:30px;flex:0 0 auto;filter:drop-shadow(0 3px 1px #0009);text-shadow:0 2px 0 #9c6a18,0 5px 8px #0008;transform:translateY(-2px)}
-.billing-rubika-notice[hidden]{display:none!important}
+.billing-status:empty{display:none!important}
 .billing-features>div{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(110deg,#ffffff0b,#00000010);box-shadow:0 4px 0 #0002,inset 0 1px 0 #fff2;text-shadow:0 1px 4px #0003}
 .billing-buy-btn{font-weight:900;font-size:15px;min-height:50px;border:1px solid #ffffff66;box-shadow:0 6px 0 #34206e,0 12px 22px #0005,inset 0 1px 0 #ffffff66;text-shadow:0 2px 3px #0005;transition:transform .15s,box-shadow .15s}
 .billing-buy-btn:hover{transform:translateY(-2px);box-shadow:0 8px 0 #34206e,0 16px 25px #0005}
@@ -357,17 +353,14 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
     <main class="billing-main" id="billingMain" style="display:none">
       <div class="billing-header">
         <p class="eyebrow">دسترسی ویژه</p>
-        <h2>برای این قابلیت به اشتراک نیاز دارید</h2>
+        <h2>برای ادامه نیاز به اشتراک است.</h2>
         <p>برای استفاده از امکانات روبیکا، یکی از طرح‌های اشتراک را تهیه کنید.</p>
       </div>
       <section class="billing-card">
         <div class="billing-plan-icon" aria-label="تاج اشتراک ویژه"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="crownGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".42" stop-color="#ffc928"/><stop offset="1" stop-color="#b66a00"/></linearGradient></defs><path d="M8 48 4 17l15 12L31 7l13 22 16-12-5 31H8Z" fill="url(#crownGold)" stroke="#fff0a6" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 52h44" stroke="#ffe28a" stroke-width="5" stroke-linecap="round"/><circle cx="4" cy="15" r="4" fill="#fff1a1"/><circle cx="31" cy="6" r="4" fill="#fff1a1"/><circle cx="60" cy="15" r="4" fill="#fff1a1"/></svg></div>
         <h3>قابلیت‌های اشتراک ویژه</h3>
         <div class="billing-features">
-          <div class="billing-rubika-feature">
-            <span class="billing-feature-title">✓ خلاصه‌سازی هوشمند گفتگوهای روبیکا</span>
-            <span class="billing-rubika-notice" id="billingRubikaNotice"><span class="billing-lock-emoji" aria-hidden="true">🔐</span><span>برای استفاده از قابلیت روبیکا، اشتراک ما نیاز است.</span></span>
-          </div>
+          <div>✓ خلاصه‌سازی هوشمند گفتگوهای روبیکا</div>
           <div>✓ اتصال ربات روبیکا به DOC</div>
         </div>
         <div class="billing-status" id="billingStatusText" aria-live="polite">در حال بررسی وضعیت اشتراک...</div>
@@ -517,8 +510,6 @@ let selectedRubikaChatId=null;
 function switchSection(section){
   if(["rubika","connect"].includes(section) && !billingState.premium){
     section="billing";
-    document.getElementById("billingStatusText").textContent=
-      "🔒 نیاز به خرید اشتراک است.";
   }
   activeSection=section;
   const aiActive=section==="ai";
@@ -590,7 +581,6 @@ async function refreshRubikaConversations(){
 async function summarizeSelectedRubikaConversation(){
   if(!billingState.premium){
     switchSection("billing");
-    document.getElementById("billingStatusText").textContent="🔒 برای ساخت خلاصه گفتگو، نیاز به خرید اشتراک است.";
     return;
   }
   if(!selectedRubikaChatId)return;
@@ -620,17 +610,16 @@ async function refreshBillingStatus(){
   const status=document.getElementById("billingStatusText");
   const note=document.getElementById("billingConfigNote");
   const buy=document.getElementById("startPremiumPaymentButton");
+  status.textContent="";
   try{
     const data=await api("/billing/status");
     billingState=data;
-    document.getElementById("billingRubikaNotice").hidden=!!data.premium;
     if(data.premium){
       const expiry=data.expiresAt?new Date(data.expiresAt).toLocaleString("fa-IR"):"";
       status.textContent="✅ اشتراک ویژه فعال است."+(expiry?"\\nاعتبار تا: "+expiry:"");
       buy.textContent="تمدید اشتراک با زرین‌پال";
     }else{
-      document.getElementById("billingRubikaNotice").hidden=false;
-      status.textContent="برای ادامه، یکی از طرح‌های اشتراک را انتخاب کن.";
+      status.textContent="";
       buy.textContent="پرداخت با زرین‌پال";
     }
     if(data.configured){
@@ -701,7 +690,6 @@ document.getElementById("rubikaConnectForm").addEventListener("submit",async eve
   event.preventDefault();
   if(!billingState.premium){
     switchSection("billing");
-    document.getElementById("billingStatusText").textContent="🔒 برای اتصال ربات روبیکا، نیاز به خرید اشتراک است.";
     return;
   }
   const input=document.getElementById("rubikaTokenInput");

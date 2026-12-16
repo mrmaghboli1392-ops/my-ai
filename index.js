@@ -26,6 +26,7 @@ const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "";
 const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
 const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "";
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "";
+const ADMIN_USERNAME = String(process.env.DOC_ADMIN_USERNAME || "mohammadreza").trim().toLowerCase();
 
 let activeRubikaToken = null;
 let rubikaBotId = null;
@@ -85,17 +86,25 @@ async function requireLogin(req, res, next) {
   if (!username) return res.status(401).json({ error: "ابتدا وارد حساب DOC شو." });
   req.username = username;
   try {
-    if (username === String(USERNAME || "").toLowerCase()) req.displayName = "محمدرضا مقبولی";
-    else {
-      const result = await db.query("SELECT display_name FROM doc_users WHERE username = $1", [username]);
+    if (username === String(USERNAME || "").toLowerCase()) {
+      req.displayName = "محمدرضا مقبولی";
+      req.role = username === ADMIN_USERNAME ? "admin" : "user";
+    } else {
+      const result = await db.query("SELECT display_name, role FROM doc_users WHERE username = $1", [username]);
       if (!result.rows.length) return res.status(401).json({ error: "حساب کاربری پیدا نشد؛ دوباره وارد شو." });
       req.displayName = result.rows[0].display_name;
+      req.role = result.rows[0].role === "admin" && username === ADMIN_USERNAME ? "admin" : "user";
     }
     next();
   } catch (error) {
     console.error("Session user lookup failed:", error.message);
     res.status(500).json({ error: "بررسی حساب کاربری ناموفق بود." });
   }
+}
+
+function requireAdmin(req, res, next) {
+  if (req.role !== "admin" || req.username !== ADMIN_USERNAME) return res.status(403).json({ error: "این بخش فقط برای مدیر سایت در دسترس است." });
+  next();
 }
 
 function requireMainAccount(req, res, next) {
@@ -205,6 +214,8 @@ async function initializeDatabase() {
 
   await db.query("CREATE TABLE IF NOT EXISTS doc_users (id BIGSERIAL PRIMARY KEY, username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await db.query("ALTER TABLE doc_users ALTER COLUMN password_hash DROP NOT NULL");
+  await db.query("ALTER TABLE doc_users ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT $user$");
+  await db.query("UPDATE doc_users SET role = CASE WHEN username = $1 THEN $admin$ ELSE $user$ END", [ADMIN_USERNAME]);
   await db.query(`
     CREATE TABLE IF NOT EXISTS doc_oauth_accounts (
       provider TEXT NOT NULL CHECK (provider IN ('google', 'github')),
@@ -921,7 +932,7 @@ app.post("/register", async (req, res) => {
   if (typeof password !== "string" || password.length < 8 || password.length > 200) return res.status(400).json({ error: "رمز عبور باید حداقل ۸ نویسه باشد." });
   if (password !== confirmPassword) return res.status(400).json({ error: "تکرار رمز عبور با رمز اصلی یکسان نیست." });
   const cleanUsername = username.trim().toLowerCase();
-  if (cleanUsername === String(USERNAME || "").toLowerCase()) return res.status(409).json({ error: "این نام کاربری قبلاً استفاده شده است." });
+  if (cleanUsername === String(USERNAME || "").toLowerCase() || cleanUsername === ADMIN_USERNAME) return res.status(409).json({ error: "این نام کاربری قبلاً استفاده شده یا رزرو شده است." });
   try {
     const result = await db.query("INSERT INTO doc_users (username, display_name, password_hash) VALUES ($1, $2, $3) RETURNING username, display_name", [cleanUsername, displayName.trim(), hashUserPassword(password)]);
     setLoginCookie(res, result.rows[0].username); res.status(201).json({ success: true, user: result.rows[0] });
@@ -944,11 +955,22 @@ app.post("/login", async (req, res) => {
       if (result.rows.length) { valid = verifyUserPassword(password, result.rows[0].password_hash); displayName = result.rows[0].display_name; }
     }
     if (!valid) return res.status(401).json({ error: "نام کاربری یا رمز عبور اشتباه است." });
-    setLoginCookie(res, cleanUsername); res.json({ success: true, user: { username: cleanUsername, displayName } });
+    setLoginCookie(res, cleanUsername); res.json({ success: true, user: { username: cleanUsername, displayName, role: cleanUsername === ADMIN_USERNAME ? "admin" : "user" } });
   } catch (error) { console.error("Login error:", error.message); res.status(500).json({ error: "ورود انجام نشد؛ دوباره تلاش کن." }); }
 });
 app.get("/me", requireLogin, (req, res) => {
-  res.json({ authenticated: true, user: { username: req.username, displayName: req.displayName } });
+  res.set("Cache-Control", "no-store");
+  res.json({ authenticated: true, user: { username: req.username, displayName: req.displayName, role: req.role, isAdmin: req.role === "admin" } });
+});
+
+app.get("/admin/users", requireLogin, requireAdmin, async (req, res) => {
+  try {
+    const result = await db.query("SELECT username, display_name, role, created_at FROM doc_users ORDER BY created_at DESC");
+    res.json({ users: result.rows });
+  } catch (error) {
+    console.error("Admin users list error:", error.message);
+    res.status(500).json({ error: "دریافت فهرست کاربران ناموفق بود." });
+  }
 });
 
 app.post("/logout", (req, res) => {

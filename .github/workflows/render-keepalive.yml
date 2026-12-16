@@ -1,0 +1,22 @@
+name: Keep DOC awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Wake and check DOC
+        env:
+          DOC_URL: https://my-ai-yn95.onrender.com
+        run: |
+          echo "Pinging DOC status endpoint..."
+          curl --fail --silent --show-error \
+            --retry 3 --retry-all-errors --retry-delay 5 \
+            --connect-timeout 20 --max-time 90 \
+            "$DOC_URL/status"
+          echo

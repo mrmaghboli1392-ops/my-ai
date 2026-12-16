@@ -17,6 +17,11 @@ const SESSION_SECRET = process.env.DOC_SESSION_SECRET;
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const DATABASE_URL = process.env.DATABASE_URL;
 
+let activeRubikaToken = null;
+let rubikaBotId = null;
+let rubikaBotName = null;
+let rubikaBotUsername = null;
+
 const COOKIE_NAME = "doc_session";
 const SESSION_DURATION = 7 * 24 * 60 * 60 * 1000;
 
@@ -83,6 +88,66 @@ function requireLogin(req, res, next) {
 function validId(value) {
   return typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) > 0 && Number.isSafeInteger(Number(value));
+}
+
+const RUBIKA_TOKEN_SETTING = "rubika_bot_token_enc";
+const RUBIKA_DISABLED_SETTING = "rubika_bot_disabled";
+
+function rubikaEncryptionKey() {
+  if (!SESSION_SECRET) throw new Error("کلید رمزنگاری سرور تنظیم نشده است.");
+  return crypto.createHash("sha256").update("DOC-RUBIKA-TOKEN:" + SESSION_SECRET).digest();
+}
+
+function encryptRubikaToken(token) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", rubikaEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
+  return ["v1", iv.toString("base64"), cipher.getAuthTag().toString("base64"), encrypted.toString("base64")].join(".");
+}
+
+function decryptRubikaToken(value) {
+  const parts = String(value || "").split(".");
+  if (parts.length !== 4 || parts[0] !== "v1") throw new Error("فرمت توکن رمزگذاری‌شده معتبر نیست.");
+  const iv = Buffer.from(parts[1], "base64");
+  const tag = Buffer.from(parts[2], "base64");
+  const encrypted = Buffer.from(parts[3], "base64");
+  if (iv.length !== 12 || tag.length !== 16 || !encrypted.length) throw new Error("اطلاعات توکن ذخیره‌شده ناقص است.");
+  const decipher = crypto.createDecipheriv("aes-256-gcm", rubikaEncryptionKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8");
+}
+
+async function loadRubikaTokenConfig() {
+  if (!db) return;
+  const result = await db.query(
+    "SELECT key, value FROM doc_settings WHERE key = ANY($1::text[])",
+    [[RUBIKA_TOKEN_SETTING, RUBIKA_DISABLED_SETTING]]
+  );
+  const settings = Object.fromEntries(result.rows.map(row => [row.key, row.value]));
+  if (settings[RUBIKA_DISABLED_SETTING] === "true") {
+    activeRubikaToken = null;
+  } else if (settings[RUBIKA_TOKEN_SETTING]) {
+    activeRubikaToken = decryptRubikaToken(settings[RUBIKA_TOKEN_SETTING]);
+  } else {
+    activeRubikaToken = process.env.RUBIKA_BOT_TOKEN || null;
+  }
+}
+
+async function inspectRubikaToken(token) {
+  const response = await fetch(
+    "https://botapi.rubika.ir/v3/" + encodeURIComponent(token) + "/getMe",
+    { method: "POST", signal: AbortSignal.timeout(15000) }
+  );
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload?.ok === false || (payload?.status && payload.status !== "OK")) {
+    throw new Error("روبیکا این توکن را تأیید نکرد. توکن بات روبیکا را بررسی کن.");
+  }
+  const bot = payload?.data?.bot || payload?.bot || payload?.data || payload?.result?.bot || payload?.result || {};
+  return {
+    botId: bot?.bot_id || null,
+    title: bot?.bot_title || bot?.title || bot?.name || "ربات روبیکا",
+    username: bot?.username || null
+  };
 }
 
 async function initializeDatabase() {
@@ -180,6 +245,67 @@ async function initializeDatabase() {
 
 app.get("/status", (req, res) => {
   res.json({ ready: true, database: Boolean(db) });
+});
+
+/* اتصال امن ربات روبیکا */
+app.get("/rubika/status", requireLogin, async (req, res) => {
+  if (!activeRubikaToken) return res.json({ connected: false });
+  try {
+    const bot = await inspectRubikaToken(activeRubikaToken);
+    rubikaBotId = bot.botId;
+    rubikaBotName = bot.title;
+    rubikaBotUsername = bot.username;
+    res.json({ connected: true, bot: { title: bot.title, username: bot.username } });
+  } catch (error) {
+    rubikaBotId = null;
+    res.json({ connected: false, error: error.message });
+  }
+});
+
+app.post("/rubika/connect", requireLogin, async (req, res) => {
+  const token = typeof req.body?.token === "string" ? req.body.token.trim() : "";
+  if (token.length < 10 || token.length > 1024) return res.status(400).json({ error: "توکن واردشده معتبر به نظر نمی‌رسد." });
+  if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
+  try {
+    const bot = await inspectRubikaToken(token);
+    const encryptedToken = encryptRubikaToken(token);
+    await db.query(
+      "INSERT INTO doc_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+      [RUBIKA_TOKEN_SETTING, encryptedToken]
+    );
+    await db.query("DELETE FROM doc_settings WHERE key = $1", [RUBIKA_DISABLED_SETTING]);
+    await db.query("DELETE FROM doc_settings WHERE key = $1", ["rubika_next_offset_id"]);
+    await db.query("UPDATE rubika_updates SET reply_status = 'ignored' WHERE reply_status = 'pending'");
+    activeRubikaToken = token;
+    rubikaBotId = bot.botId;
+    rubikaBotName = bot.title;
+    rubikaBotUsername = bot.username;
+    res.json({ connected: true, bot: { title: bot.title, username: bot.username } });
+  } catch (error) {
+    console.error("Rubika token verification failed:", error.message);
+    res.status(400).json({ error: error.message || "بررسی توکن ناموفق بود." });
+  }
+});
+
+app.post("/rubika/disconnect", requireLogin, async (req, res) => {
+  if (!db) return res.status(503).json({ error: "پایگاه داده در دسترس نیست." });
+  try {
+    await db.query("DELETE FROM doc_settings WHERE key = $1", [RUBIKA_TOKEN_SETTING]);
+    await db.query(
+      "INSERT INTO doc_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+      [RUBIKA_DISABLED_SETTING, "true"]
+    );
+    await db.query("DELETE FROM doc_settings WHERE key = $1", ["rubika_next_offset_id"]);
+    await db.query("UPDATE rubika_updates SET reply_status = 'ignored' WHERE reply_status = 'pending'");
+    activeRubikaToken = null;
+    rubikaBotId = null;
+    rubikaBotName = null;
+    rubikaBotUsername = null;
+    res.json({ connected: false });
+  } catch (error) {
+    console.error("Rubika disconnect error:", error.message);
+    res.status(500).json({ error: "قطع اتصال ربات ناموفق بود." });
+  }
 });
 
 /* دریافت آخرین پیام‌های ذخیره‌شده روبیکا؛ بدون ارسال پاسخ به گروه */
@@ -635,23 +761,14 @@ app.post("/chat", requireLogin, async (req, res) => {
   }
 });
 
-let rubikaBotId = null;
-
 async function refreshRubikaBotInfo() {
-  const token = process.env.RUBIKA_BOT_TOKEN;
-  if (!token) return false;
+  const token = activeRubikaToken;
+  if (!token) { rubikaBotId = null; return false; }
   try {
-    const response = await fetch(
-      "https://botapi.rubika.ir/v3/" + encodeURIComponent(token) + "/getMe",
-      { method: "POST", signal: AbortSignal.timeout(15000) }
-    );
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || (payload?.status && payload.status !== "OK")) {
-      console.error("Rubika getMe failed:", response.status, payload?.status || "unknown");
-      return false;
-    }
-    const bot = payload?.data?.bot || payload?.bot || payload?.data || payload?.result?.bot || payload?.result;
-    rubikaBotId = bot?.bot_id || null;
+    const bot = await inspectRubikaToken(token);
+    rubikaBotId = bot.botId;
+    rubikaBotName = bot.title;
+    rubikaBotUsername = bot.username;
     if (rubikaBotId) console.log("Rubika bot identity verified.");
     return Boolean(rubikaBotId);
   } catch (error) {
@@ -661,7 +778,7 @@ async function refreshRubikaBotInfo() {
 }
 
 async function generateAndSendRubikaReply(row) {
-  const token = process.env.RUBIKA_BOT_TOKEN;
+  const token = activeRubikaToken;
   if (!token || !GROQ_API_KEY || !rubikaBotId) return false;
 
   if (!row.chat_id || !row.sender_id || !row.message_text || !row.message_text.trim()) {
@@ -767,7 +884,7 @@ async function processPendingRubikaReplies() {
 }
 
 async function pollRubikaUpdates() {
-  const token = process.env.RUBIKA_BOT_TOKEN;
+  const token = activeRubikaToken;
   if (!token || !db) return;
   try {
     if (!rubikaBotId) await refreshRubikaBotInfo();
@@ -858,12 +975,11 @@ async function startRubikaPolling() {
 async function startServer() {
   try {
     await initializeDatabase();
+    await loadRubikaTokenConfig();
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`DOC AI is running on port ${PORT}`);
-      if (process.env.RUBIKA_BOT_TOKEN) {
-        startRubikaPolling();
-        console.log("Rubika update polling is enabled.");
-      }
+      startRubikaPolling();
+      console.log("Rubika polling worker is ready; it activates when a bot is connected.");
     });
   } catch (error) {
     console.error("Database startup error:", error.message);

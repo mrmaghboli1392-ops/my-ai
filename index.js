@@ -920,6 +920,51 @@ app.post("/chat", requireLogin, async (req, res) => {
       content: row.content
     }));
 
+    // زمینهٔ کوتاه از گفتگوهای قبلی برای ادامهٔ طبیعی مکالمه در گفتگوی تازه
+    const previousConversationsResult = await db.query(
+      `WITH recent_conversations AS (
+         SELECT c.id, c.title, c.updated_at
+         FROM doc_conversations c
+         WHERE c.id <> $1
+           AND EXISTS (SELECT 1 FROM doc_messages dm WHERE dm.conversation_id = c.id)
+         ORDER BY c.updated_at DESC
+         LIMIT 3
+       )
+       SELECT rc.id AS conversation_id, rc.title, rc.updated_at,
+              m.id AS message_id, m.role, m.content
+       FROM recent_conversations rc
+       CROSS JOIN LATERAL (
+         SELECT id, role, content
+         FROM doc_messages
+         WHERE conversation_id = rc.id
+         ORDER BY id DESC
+         LIMIT 6
+       ) m
+       ORDER BY rc.updated_at DESC, m.id ASC`,
+      [conversationId]
+    );
+
+    const previousConversationGroups = new Map();
+    for (const row of previousConversationsResult.rows) {
+      if (!previousConversationGroups.has(row.conversation_id)) {
+        previousConversationGroups.set(row.conversation_id, {
+          title: row.title || "گفتگوی قبلی",
+          messages: []
+        });
+      }
+      previousConversationGroups.get(row.conversation_id).messages.push({
+        role: row.role,
+        content: String(row.content || "").slice(0, 500)
+      });
+    }
+    const previousConversationContext = Array.from(previousConversationGroups.values())
+      .map((group) => "موضوع گفتگو: " + group.title + "\n" +
+        group.messages.map((item) =>
+          (item.role === "assistant" ? "DOC: " : "کاربر: ") + item.content
+        ).join("\n"))
+      .join("\n\n---\n\n")
+      .slice(0, 9000);
+
     const savedUserMessage = image
       ? message + "\n[تصویری با نام " + (imageName || "بدون نام") + " ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست.]"
       : message;
@@ -954,8 +999,12 @@ app.post("/chat", requireLogin, async (req, res) => {
           messages: [
             {
               role: "system",
-              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق و مفید. فقط از پیام‌های همین گفتگوی فعلی برای حفظ پیوستگی استفاده کن. اگر در تاریخچه نوشته شده تصویری قبلاً ارسال شده اما خود تصویر ذخیره نشده، وانمود نکن که اکنون آن تصویر را می‌بینی؛ فقط بر اساس توضیحات متنی موجود پاسخ بده."
+              content: "تو DOC هستی؛ یک دستیار هوش مصنوعی فارسی‌زبان، دقیق، صمیمی و خوش‌برخورد. طبیعی و محاوره‌ای پاسخ بده، مثل یک مشاور باتجربه که به صحبت مشتری توجه می‌کند. پیام‌های گفتگوی فعلی را برای پیوستگی دنبال کن. اگر در تاریخچه نوشته شده تصویری قبلاً ارسال شده اما خود تصویر ذخیره نشده، وانمود نکن که اکنون آن تصویر را می‌بینی؛ فقط بر اساس توضیحات متنی موجود پاسخ بده. از زمینهٔ گفتگوهای قبلی فقط وقتی استفاده کن که واقعاً به پیام جدید مربوط است. اگر کاربر با عبارتی مبهم مثل «چطور رنگش کنم؟» به موضوع قبلی اشاره می‌کند و گفتگوهای قبلی سرنخ روشنی دارند، موضوع مرتبط را به خاطر بیاور و پاسخ را بر همان اساس ادامه بده. اگر چند برداشت ممکن است یا مطمئن نیستی، با یک سؤال کوتاه و طبیعی تأیید بگیر؛ مثلاً «منظورتان ادامهٔ همان گفتگوی قبلی درباره رنگ چوب است یا موضوع دیگری مدنظرتان است؟». هرگز موضوع نامرتبط گفتگوهای قبلی را به کاربر تحمیل نکن و وانمود نکن همه جزئیات را به یاد داری."
             },
+            ...(previousConversationContext ? [{
+              role: "system",
+              content: "بخشی از گفتگوهای اخیر قبلی کاربر برای استفاده در صورت ارتباط:\n" + previousConversationContext
+            }] : []),
             ...history,
             currentMessage
           ],

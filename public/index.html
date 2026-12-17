@@ -346,7 +346,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
     <aside class="sidebar">
       <div class="section-nav">
         <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
-        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
+        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">🔌 اتصال ربات‌ها</button>
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
@@ -396,37 +396,12 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
       </div>
     </main>
     <main class="pishghadam-main" id="pishghadamMain" style="display:none">
-      <section class="pishghadam-hero">
-        <div class="pishghadam-crown" aria-hidden="true">👑</div>
-        <div class="pishghadam-orb">✦</div>
-        <p class="eyebrow">دستیار هوشمند DOC</p>
-        <h2>پیشقدم؛ پاسخ‌گوی هوشمند شما</h2>
-        <p>پیشقدم برای پاسخ‌گویی هوشمند به پیام‌ها ساخته شده است. ربات شما می‌تواند به پرسش‌های افرادی که خودتان انتخاب می‌کنید پاسخ بدهد؛ سریع، هوشمند و بر اساس راهنمایی‌هایی که برای آن مشخص می‌کنید.</p>
-        <div class="pishghadam-subscription-notice" id="pishghadamSubscriptionNotice" style="display:none" role="note">
-          <p>برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، به اشتراک ویژه نیاز دارید.</p>
-          <button class="primary-btn" id="pishghadamBuySubscriptionButton" type="button">👑 خرید اشتراک</button>
-        </div>
-      </section>
-<div class="section-nav feature-group pishghadam-bot-connections" id="botConnectionsNav" style="display:none">
+      <div class="section-nav feature-group pishghadam-bot-connections" id="botConnectionsNav" style="display:none">
         <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
         <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🟣 اتصال ربات روبیکا</button>
         <button class="section-nav-btn" id="baleConnectSectionButton" type="button">🔵 اتصال ربات بله</button>
         <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">🟢 اتصال ربات سروش</button>
       </div>
-      <section class="pishghadam-logo-marquee" aria-label="لوگوهای پیام‌رسان‌ها">
-        <div class="pishghadam-logo-track">
-          <div class="pishghadam-logo-set">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="روبیکا" loading="lazy">
-            <img src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="بله" loading="lazy">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="سروش پلاس" loading="lazy">
-          </div>
-          <div class="pishghadam-logo-set" aria-hidden="true">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="" loading="lazy">
-            <img src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="" loading="lazy">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="" loading="lazy">
-          </div>
-        </div>
-      </section>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
       <div class="bot-connect-header">
@@ -790,7 +765,7 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
-  if(["billing","plans"].includes(section) && hasPremiumAccess()) section="pishghadam";
+  
   if(["connect","bale","soroush","rubika"].includes(section) && !hasPremiumAccess()) section="billing";
   if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
@@ -943,11 +918,7 @@ async function refreshBillingStatus(){
       ?"درگاه پرداخت آماده است؛ خرید پس از انتخاب طرح انجام می‌شود."
       :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
     buy.textContent="خرید اشتراک";
-    buy.style.display=billingState.premium?"none":"block";
-    if(billingState.premium){
-      document.getElementById("billingMain").style.display="none";
-      document.getElementById("plansMain").style.display="none";
-    }
+    buy.style.display="block";
     document.getElementById("botConnectionsNav").style.display=billingState.premium?"grid":"none";
     const notice=document.getElementById("pishghadamSubscriptionNotice");
     if(notice)notice.style.display=billingState.premium?"none":"grid";
@@ -975,7 +946,6 @@ document.getElementById("claimFreeWeeklyButton").addEventListener("click",async(
   }
 });
 document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
-  if(hasPremiumAccess()){switchSection("pishghadam");return;}
   document.getElementById("billingMain").style.display="none";
   document.getElementById("plansMain").style.display="flex";
   activeSection="plans";
@@ -991,7 +961,6 @@ document.querySelectorAll("[data-plan-category]").forEach(button=>{
   button.addEventListener("click",()=>showPlanCategory(button.dataset.planCategory));
 });
 document.getElementById("backToBillingButton").addEventListener("click",()=>{
-  if(hasPremiumAccess()){switchSection("pishghadam");return;}
   document.getElementById("plansMain").style.display="none";
   document.getElementById("billingMain").style.display="flex";
   activeSection="billing";
@@ -999,7 +968,7 @@ document.getElementById("backToBillingButton").addEventListener("click",()=>{
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
-document.getElementById("pishghadamBuySubscriptionButton").addEventListener("click",()=>switchSection("billing"));
+
 document.getElementById("rubikaSectionButton")?.addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton")?.addEventListener("click",()=>switchSection("connect"));
 document.getElementById("baleConnectSectionButton")?.addEventListener("click",()=>switchSection("bale"));

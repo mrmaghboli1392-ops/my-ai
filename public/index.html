@@ -315,6 +315,31 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
 
 @media(max-width:650px){.plans-main{padding:18px 12px}.plan-category-tabs{gap:7px}.plan-category-tab{font-size:12px}.plan-cards{grid-template-columns:1fr}.plan-card{min-height:0}}
 
+
+/* Keep the account shell fixed; only the conversation messages scroll. */
+body.chat-view{height:100dvh;min-height:0;overflow:hidden}
+body.chat-view .container{height:100dvh;min-height:0;overflow:hidden;align-items:stretch}
+body.chat-view #chatPanel{display:flex !important;flex-direction:column;height:calc(100dvh - 24px);min-height:0;max-height:calc(100dvh - 24px)}
+body.chat-view #chatPanel>.header{flex:none}
+body.chat-view #chatPanel>.workspace{flex:1 1 0;min-height:0;height:0;overflow:hidden}
+body.chat-view #chatPanel .sidebar{min-height:0;overflow:hidden}
+body.chat-view #chatPanel .ai-sidebar-content{min-height:0;overflow:hidden}
+body.chat-view #chatPanel .conversation-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+body.chat-view #chatPanel .chat-main{min-height:0;height:100%;overflow:hidden}
+body.chat-view #chatPanel .welcome{flex:none}
+body.chat-view #chatPanel .active-title{flex:none}
+body.chat-view #chatPanel .chat-area{flex:1 1 0;min-height:0;height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+body.chat-view #chatPanel .composer{flex:none}
+body.chat-view #chatPanel .footer{flex:none}
+@media(max-width:760px){
+  body.chat-view #chatPanel{height:calc(100dvh - 10px);max-height:calc(100dvh - 10px)}
+  body.chat-view #chatPanel>.workspace{height:0;min-height:0}
+  body.chat-view #chatPanel .sidebar{flex:0 0 auto;max-height:34dvh}
+  body.chat-view #chatPanel .ai-sidebar-content{overflow:hidden}
+  body.chat-view #chatPanel .conversation-list{max-height:12dvh}
+  body.chat-view #chatPanel .chat-main{flex:1 1 0;min-height:0;height:0}
+  body.chat-view #chatPanel .chat-area{height:0;min-height:0}
+}
 </style>
 </head>
 <body>
@@ -667,8 +692,8 @@ let conversations=[];
 let selectedImage=null;
 
 function getTime(){return new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})}
-function showLogin(){chatPanel.style.display="none";loginPanel.style.display="block"}
-function showChat(){loginPanel.style.display="none";chatPanel.style.display="block"}
+function showLogin(){document.body.classList.remove("chat-view");chatPanel.style.display="none";loginPanel.style.display="block"}
+function showChat(){loginPanel.style.display="none";chatPanel.style.display="block";document.body.classList.add("chat-view")}
 function escapeMarker(text){
   return text.replace(/\n\[تصویری با نام .*? ارسال شد؛ خود تصویر ذخیره نشده و در پیام‌های بعدی در دسترس نیست\.\]/s,"");
 }

@@ -342,9 +342,11 @@ body.chat-view #chatPanel .footer{flex:none}
 }
 
 .conversation-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.collapse-conversations-btn{width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);font-size:19px;line-height:1;display:grid;place-items:center;cursor:pointer;transition:transform .18s,background .18s}
-.collapse-conversations-btn:hover{background:var(--panel2)}
-.collapse-conversations-btn[aria-expanded="false"]{transform:rotate(180deg)}
+.collapse-conversations-btn{width:32px;height:32px;flex:none;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:background .18s,border-color .18s,color .18s;box-shadow:0 2px 7px #00000012}
+.collapse-conversations-btn:hover{background:var(--panel2);border-color:var(--purple);color:var(--text)}
+.collapse-chevron{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s ease}
+.collapse-conversations-btn[aria-expanded="false"] .collapse-chevron{transform:rotate(-90deg)}
+.collapse-conversations-btn:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 #conversationList[hidden]{display:none!important}
 /* Context menus for conversations and account */
 .conversation{position:relative}
@@ -452,7 +454,7 @@ body.chat-view #chatPanel #messageInput{
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
-        <div class="conversation-heading"><div class="side-title">گفتگوهای قبلی 💬</div><button class="collapse-conversations-btn" id="toggleConversationsButton" type="button" aria-label="جمع کردن گفتگوها" aria-expanded="true" title="جمع کردن گفتگوها">⌃</button></div>
+        <div class="conversation-heading"><div class="side-title">گفتگوهای قبلی 💬</div><button class="collapse-conversations-btn" id="toggleConversationsButton" type="button" aria-label="جمع کردن گفتگوها" aria-expanded="true" title="جمع کردن گفتگوها"><svg class="collapse-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div>
         <div class="conversation-list" id="conversationList"></div>
         
       </div>
@@ -759,7 +761,7 @@ toggleConversationsButton.addEventListener("click",()=>{
   toggleConversationsButton.setAttribute("aria-expanded",String(willExpand));
   toggleConversationsButton.setAttribute("aria-label",willExpand?"جمع کردن گفتگوها":"باز کردن گفتگوها");
   toggleConversationsButton.title=willExpand?"جمع کردن گفتگوها":"باز کردن گفتگوها";
-  toggleConversationsButton.textContent=willExpand?"⌃":"⌄";
+
 });
 let activeConversationId=null;
 let conversations=[];

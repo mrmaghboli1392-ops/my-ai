@@ -121,7 +121,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 @keyframes pishghadam-scroll-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.pishghadam-logo-track{animation:none}}
 
-.pishghadam-bot-connections{width:100%;margin:0 0 2px;padding:18px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}.pishghadam-bot-connections .feature-group-title{grid-column:1/-1}.pishghadam-bot-connections .section-nav-btn{text-align:center;min-height:48px}@media(max-width:760px){.pishghadam-bot-connections{grid-template-columns:1fr}}
+.pishghadam-bot-connections{width:100%;margin:0 0 2px;padding:22px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:16px}.pishghadam-bot-connections .feature-group-title{grid-column:1/-1;font-size:16px}.bot-platform-card{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:22px 16px;border:1px solid var(--border);border-radius:22px;background:linear-gradient(145deg,var(--panel),var(--panel2));box-shadow:0 12px 28px #00000012;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}.bot-platform-card:hover{transform:translateY(-5px);border-color:var(--purple);box-shadow:0 18px 34px #0000001c}.bot-platform-logo{width:86px;height:86px;object-fit:contain;border-radius:22px;background:#fff;padding:8px;box-shadow:0 8px 22px #00000018}.bot-platform-card h3{margin:2px 0 0;font-size:17px;font-weight:900}.bot-platform-card p{margin:0 0 6px;color:var(--muted);font-size:11px;text-align:center;line-height:1.8}.bot-platform-card .section-nav-btn{width:100%;min-height:48px;text-align:center;border-radius:14px;background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;border:0}.bot-platform-card .section-nav-btn:hover{filter:brightness(1.08)}@media(max-width:760px){.pishghadam-bot-connections{grid-template-columns:1fr;padding:14px}.bot-platform-card{padding:18px}}
 .pishghadam-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pishghadam-feature-card{padding:24px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pishghadam-app-logo{width:88px;height:88px;object-fit:contain;border-radius:20px;background:#fff;padding:7px;box-shadow:0 8px 22px #00000018}.pishghadam-feature-card h3{margin:0;font-size:17px}.pishghadam-feature-card p{flex:1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:2}
@@ -398,9 +398,24 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
     <main class="pishghadam-main" id="pishghadamMain" style="display:none">
       <div class="section-nav feature-group pishghadam-bot-connections" id="botConnectionsNav" style="display:none">
         <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
-        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🟣 اتصال ربات روبیکا</button>
-        <button class="section-nav-btn" id="baleConnectSectionButton" type="button">🔵 اتصال ربات بله</button>
-        <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">🟢 اتصال ربات سروش</button>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="لوگوی روبیکا" loading="lazy">
+          <h3>روبیکا</h3>
+          <p>اتصال ربات و پاسخ‌گویی هوشمند</p>
+          <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">اتصال ربات روبیکا</button>
+        </div>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="لوگوی بله" loading="lazy">
+          <h3>بله</h3>
+          <p>اتصال بازوی بله به DOC</p>
+          <button class="section-nav-btn" id="baleConnectSectionButton" type="button">اتصال ربات بله</button>
+        </div>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="لوگوی سروش پلاس" loading="lazy">
+          <h3>سروش پلاس</h3>
+          <p>مدیریت اتصال ربات سروش</p>
+          <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">اتصال ربات سروش</button>
+        </div>
       </div>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">

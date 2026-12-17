@@ -430,6 +430,17 @@ body.chat-view #chatPanel #messageInput{
 @media(max-width:900px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.tools-grid{grid-template-columns:1fr}.tools-main{padding:16px 12px}.tool-card{padding:18px}}
 
+
+/* DOC AI custom touch-friendly scroll indicators */
+.pishghadam-main,.tools-main{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior-y:contain;padding-right:34px}
+.pishghadam-main::-webkit-scrollbar,.tools-main::-webkit-scrollbar{display:none;width:0;height:0}
+.doc-scroll-track{position:fixed;z-index:1200;width:24px;border-radius:999px;background:rgba(125,132,160,.12);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;transition:background .2s,opacity .2s;}
+.doc-scroll-track:active{cursor:grabbing;background:rgba(125,132,160,.22)}
+.doc-scroll-thumb{position:absolute;left:7px;top:0;width:8px;min-height:44px;border-radius:999px;background:linear-gradient(180deg,#fff 0%,#dfe8ff 22%,#9b83ff 58%,#557de8 100%);box-shadow:0 0 0 1px rgba(255,255,255,.58),0 2px 12px rgba(93,92,220,.42),inset 0 1px 2px rgba(255,255,255,.95);pointer-events:none;transition:box-shadow .2s}
+.doc-scroll-track:active .doc-scroll-thumb{box-shadow:0 0 0 2px rgba(255,255,255,.8),0 0 18px rgba(126,105,255,.72),inset 0 1px 2px #fff}
+@media(max-width:700px){.pishghadam-main,.tools-main{padding-right:30px;padding-left:14px}.doc-scroll-track{width:26px}.doc-scroll-thumb{left:8px;width:8px;min-height:50px}}
+@media(prefers-reduced-motion:reduce){.doc-scroll-track,.doc-scroll-thumb{transition:none}}
+
 </style>
 </head>
 <body>
@@ -1242,7 +1253,33 @@ function switchSection(section){
   if(connectActive) refreshRubikaConnectionStatus();
   if(baleActive) refreshBaleConnectionStatus();
   if(billingActive) refreshBillingStatus();
+  requestAnimationFrame(updateDocCustomScrollbars);
 }
+
+const docCustomScrollbars=new Map();
+function setupDocCustomScrollbar(elementId){
+  const scroller=document.getElementById(elementId);if(!scroller||docCustomScrollbars.has(elementId))return;
+  const track=document.createElement("div");track.className="doc-scroll-track";track.setAttribute("role","scrollbar");track.setAttribute("aria-label","نوار پیمایش صفحه");track.setAttribute("aria-orientation","vertical");track.tabIndex=0;
+  const thumb=document.createElement("span");thumb.className="doc-scroll-thumb";track.appendChild(thumb);document.body.appendChild(track);
+  const state={scroller,track,thumb,dragging:false,pointerId:null,grabOffset:0};docCustomScrollbars.set(elementId,state);
+  function update(){
+    const rect=scroller.getBoundingClientRect();const visible=getComputedStyle(scroller).display!=="none"&&rect.width>0&&rect.height>0;
+    const max=scroller.scrollHeight-scroller.clientHeight;const canScroll=max>2;
+    track.style.display=visible&&canScroll?"block":"none";if(!visible||!canScroll)return;
+    const trackHeight=Math.max(40,rect.height-24);track.style.top=(rect.top+12)+"px";track.style.height=trackHeight+"px";track.style.right=Math.max(2,window.innerWidth-rect.right+2)+"px";
+    const thumbHeight=Math.max(window.matchMedia("(max-width: 700px)").matches?50:44,trackHeight*scroller.clientHeight/scroller.scrollHeight);
+    thumb.style.height=Math.min(trackHeight,thumbHeight)+"px";const travel=trackHeight-thumb.offsetHeight;const ratio=max>0?scroller.scrollTop/max:0;thumb.style.transform="translateY("+(travel*ratio)+"px)";
+    track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(max));track.setAttribute("aria-valuenow",String(Math.round(scroller.scrollTop)));
+  }
+  function scrollAt(clientY,offset){const rect=track.getBoundingClientRect();const travel=track.clientHeight-thumb.offsetHeight;const y=Math.max(0,Math.min(travel,clientY-rect.top-offset));const max=scroller.scrollHeight-scroller.clientHeight;scroller.scrollTop=travel>0?(y/travel)*max:0;update();}
+  track.addEventListener("pointerdown",event=>{if(track.style.display==="none")return;event.preventDefault();state.dragging=true;state.pointerId=event.pointerId;const thumbRect=thumb.getBoundingClientRect();const onThumb=event.clientY>=thumbRect.top&&event.clientY<=thumbRect.bottom;state.grabOffset=onThumb?event.clientY-thumbRect.top:thumb.offsetHeight/2;track.setPointerCapture?.(event.pointerId);if(!onThumb)scrollAt(event.clientY,state.grabOffset);});
+  track.addEventListener("pointermove",event=>{if(!state.dragging||event.pointerId!==state.pointerId)return;event.preventDefault();scrollAt(event.clientY,state.grabOffset);});
+  const stop=event=>{if(state.pointerId!==null&&event.pointerId!==state.pointerId)return;state.dragging=false;state.pointerId=null;};
+  track.addEventListener("pointerup",stop);track.addEventListener("pointercancel",stop);track.addEventListener("lostpointercapture",()=>{state.dragging=false;state.pointerId=null;});
+  track.addEventListener("keydown",event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"||event.key==="PageDown"||event.key==="PageUp"||event.key==="Home"||event.key==="End"){event.preventDefault();if(event.key==="ArrowDown")scroller.scrollTop+=40;else if(event.key==="ArrowUp")scroller.scrollTop-=40;else if(event.key==="PageDown")scroller.scrollTop+=scroller.clientHeight*.8;else if(event.key==="PageUp")scroller.scrollTop-=scroller.clientHeight*.8;else if(event.key==="Home")scroller.scrollTop=0;else scroller.scrollTop=scroller.scrollHeight;update();}});
+  scroller.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update,{passive:true});window.addEventListener("scroll",update,{passive:true,capture:true});state.update=update;update();
+}
+function updateDocCustomScrollbars(){for(const state of docCustomScrollbars.values())state.update();}
 
 function renderRubikaConversations(){
   const list=document.getElementById("rubikaConversationList");
@@ -1617,6 +1654,9 @@ async function initializeLogin(){
   }
 }
 initializeLogin();
+setupDocCustomScrollbar("pishghadamMain");
+setupDocCustomScrollbar("toolsMain");
+requestAnimationFrame(updateDocCustomScrollbars);
 </script>
 </body>
 </html>

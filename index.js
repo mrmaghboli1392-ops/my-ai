@@ -956,8 +956,9 @@ app.post("/rubika/conversations/:chatId/summary", requireLogin, requireMainAccou
         }
       ],
       temperature: 0.2,
-      maxTokens: 1800
-    }),\n      task: "analysis";
+      maxTokens: 1800,
+      task: "analysis"
+    });
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {

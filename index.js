@@ -1835,6 +1835,8 @@ async function startBalePolling() {
 async function startServer() {
   try {
     await initializeDatabase();
+    await require("./integrations").initialize(db);
+    require("./integrations")(app, { db, requireLogin, requirePremium });
     await loadRubikaTokenConfig();
     await loadBaleTokenConfig();
     app.listen(PORT, "0.0.0.0", () => {

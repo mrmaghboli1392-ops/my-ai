@@ -19,7 +19,7 @@ button,input{font-family:inherit}button{cursor:pointer}
 .icon-btn{border:1px solid #ffffff55;background:#ffffff20;color:white;border-radius:12px;padding:10px 12px;font-size:17px}
 #loginPanel{max-width:470px;min-height:auto;margin:auto;padding:28px 24px;text-align:center}
 .auth-tabs{display:flex;gap:8px;margin-top:18px;padding:5px;border:1px solid var(--border);border-radius:13px;background:var(--panel2)}.auth-tab{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:13px}.auth-tab.active{background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;font-weight:700}
-.profile-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}.profile-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--panel2);font-size:20px}.profile-details{min-width:0;display:grid;gap:2px}.profile-details strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-details small{font-size:10px;color:var(--muted);direction:ltr;text-align:right}.role-badge{display:none;width:max-content;margin-top:3px;padding:3px 8px;border-radius:20px;background:#f59e0b22;border:1px solid #f59e0b66;color:#fbbf24;font-size:10px;font-weight:800}.role-badge.show{display:inline-flex}
+.profile-card{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:13px;background:var(--panel)}.profile-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--panel2);font-size:20px}.profile-details{min-width:0;display:grid;gap:2px}.profile-details strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.profile-details small{font-size:10px;color:var(--muted);direction:ltr;text-align:right}.role-badge{display:none;width:max-content;margin-top:3px;padding:3px 8px;border-radius:20px;background:#64748b22;border:1px solid #94a3b866;color:var(--muted);font-size:10px;font-weight:800}.role-badge.show{display:inline-flex}.role-badge.is-free{background:#64748b22;border-color:#94a3b866;color:var(--muted)}.role-badge.is-premium{background:#16a34a20;border-color:#22c55e88;color:#4ade80}.role-badge.is-admin{background:#f59e0b22;border-color:#f59e0b88;color:#fbbf24}
 .login-logo{font-size:65px;animation:float 3s ease-in-out infinite}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 h2{margin:10px 0}.subtitle{color:var(--muted);font-size:13px;line-height:2}
 input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--panel2);color:var(--text);outline:none;font-size:14px}
@@ -966,7 +966,8 @@ const loginPanel=document.getElementById("loginPanel");
 const chatPanel=document.getElementById("chatPanel");
 const loginError=document.getElementById("loginError");
 let currentUser=null;
-function setProfile(user){currentUser=user||null;document.getElementById("profileDisplayName").textContent=user?.displayName||"کاربر DOC";document.getElementById("profileUsername").textContent=user?.username?"@"+user.username:"";const badge=document.getElementById("profileRoleBadge");badge.classList.toggle("show",user?.isAdmin===true||user?.role==="admin");}
+function updateAccountBadge(){const badge=document.getElementById("profileRoleBadge");if(!badge)return;const admin=isAdminUser();const premium=Boolean(billingState?.premium);badge.textContent=admin?"مدیر DOC":premium?"اشتراک":"رایگان";badge.classList.toggle("show",Boolean(currentUser));badge.classList.toggle("is-admin",admin);badge.classList.toggle("is-premium",!admin&&premium);badge.classList.toggle("is-free",!admin&&!premium);}
+function setProfile(user){currentUser=user||null;document.getElementById("profileDisplayName").textContent=user?.displayName||"کاربر DOC";document.getElementById("profileUsername").textContent=user?.username?"@"+user.username:"";updateAccountBadge();}
 function setAuthMode(mode){const registering=mode==="register";document.getElementById("loginForm").style.display=registering?"none":"grid";document.getElementById("registerForm").style.display=registering?"grid":"none";document.getElementById("loginModeButton").classList.toggle("active",!registering);document.getElementById("registerModeButton").classList.toggle("active",registering);document.getElementById("loginError").textContent="";document.getElementById("registerError").textContent="";}
 const messages=document.getElementById("messages");
 const conversationList=document.getElementById("conversationList");
@@ -1380,9 +1381,10 @@ async function refreshBillingStatus(){
       :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
     buy.textContent="خرید اشتراک";
     buy.style.display="block";
-    document.getElementById("botConnectionsNav").style.display=billingState.premium?"grid":"none";
+    updateAccountBadge();
+    document.getElementById("botConnectionsNav").style.display=hasPremiumAccess()?"grid":"none";
     const notice=document.getElementById("pishghadamSubscriptionNotice");
-    if(notice)notice.style.display=billingState.premium?"none":"grid";
+    if(notice)notice.style.display=hasPremiumAccess()?"none":"grid";
   }catch(error){
     status.textContent="❌ دریافت وضعیت اشتراک ناموفق بود: "+(error.message||"خطای نامشخص");
     note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";

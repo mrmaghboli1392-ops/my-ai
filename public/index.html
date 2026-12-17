@@ -458,6 +458,23 @@ body.chat-view #chatPanel #messageInput{
 #pishghadamSubscriptionNotice .billing-security-note{direction:rtl;text-align:center}
 
 
+/* Match Pishghadam subscription header gutters to the Billing page exactly. */
+#pishghadamMain #pishghadamSubscriptionNotice{
+  width:calc(100% + clamp(18px,4vw,56px) + 34px)!important;
+  max-width:990px!important;
+  margin-left:calc(-1 * clamp(18px,4vw,56px))!important;
+  margin-right:-34px!important;
+  box-sizing:border-box;
+}
+@media(max-width:760px){
+  #pishghadamMain #pishghadamSubscriptionNotice{
+    width:calc(100% + 44px)!important;
+    max-width:none!important;
+    margin-left:-14px!important;
+    margin-right:-30px!important;
+    padding:18px 12px!important;
+  }
+}
 /* Keep subscription layout and dimensions steady on hover/focus. */
 .billing-card,
 .billing-card:hover,

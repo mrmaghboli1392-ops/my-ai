@@ -45,7 +45,7 @@ module.exports = function registerIntegrations(app, { db, requireLogin, requireP
     const accountId = String(req.params.accountId || "");
     const action = String(req.body?.action || "");
     const granted = req.body?.granted;
-    if (!/^\\d+$/.test(accountId) || !ACTIONS.includes(action) || typeof granted !== "boolean") {
+    if (!/^\d+$/.test(accountId) || !ACTIONS.includes(action) || typeof granted !== "boolean") {
       return res.status(400).json({ error: "درخواست مجوز معتبر نیست." });
     }
     try {
@@ -77,7 +77,7 @@ module.exports = function registerIntegrations(app, { db, requireLogin, requireP
     const accountId = String(req.params.accountId || "");
     const action = String(req.body?.action || "");
     const approved = req.body?.approved;
-    if (!/^\\d+$/.test(accountId) || !ACTIONS.includes(action) || typeof approved !== "boolean") {
+    if (!/^\d+$/.test(accountId) || !ACTIONS.includes(action) || typeof approved !== "boolean") {
       return res.status(400).json({ error: "درخواست تأیید عملیات معتبر نیست." });
     }
     try {
@@ -105,7 +105,7 @@ module.exports = function registerIntegrations(app, { db, requireLogin, requireP
 
   app.delete("/integrations/:accountId", requireLogin, async (req, res) => {
     const accountId = String(req.params.accountId || "");
-    if (!/^\\d+$/.test(accountId)) return res.status(400).json({ error: "شناسه حساب معتبر نیست." });
+    if (!/^\d+$/.test(accountId)) return res.status(400).json({ error: "شناسه حساب معتبر نیست." });
     try {
       const result = await db.query(
         "DELETE FROM doc_integrations WHERE id = $1 AND username = $2 RETURNING id",

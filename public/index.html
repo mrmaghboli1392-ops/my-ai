@@ -790,7 +790,7 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
-  if(section==="billing" && hasPremiumAccess()) section="pishghadam";
+  if(["billing","plans"].includes(section) && hasPremiumAccess()) section="pishghadam";
   if(["connect","bale","soroush","rubika"].includes(section) && !hasPremiumAccess()) section="billing";
   if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
@@ -944,6 +944,10 @@ async function refreshBillingStatus(){
       :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
     buy.textContent="خرید اشتراک";
     buy.style.display=billingState.premium?"none":"block";
+    if(billingState.premium){
+      document.getElementById("billingMain").style.display="none";
+      document.getElementById("plansMain").style.display="none";
+    }
     document.getElementById("botConnectionsNav").style.display=billingState.premium?"grid":"none";
     const notice=document.getElementById("pishghadamSubscriptionNotice");
     if(notice)notice.style.display=billingState.premium?"none":"grid";
@@ -971,6 +975,7 @@ document.getElementById("claimFreeWeeklyButton").addEventListener("click",async(
   }
 });
 document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
+  if(hasPremiumAccess()){switchSection("pishghadam");return;}
   document.getElementById("billingMain").style.display="none";
   document.getElementById("plansMain").style.display="flex";
   activeSection="plans";
@@ -986,6 +991,7 @@ document.querySelectorAll("[data-plan-category]").forEach(button=>{
   button.addEventListener("click",()=>showPlanCategory(button.dataset.planCategory));
 });
 document.getElementById("backToBillingButton").addEventListener("click",()=>{
+  if(hasPremiumAccess()){switchSection("pishghadam");return;}
   document.getElementById("plansMain").style.display="none";
   document.getElementById("billingMain").style.display="flex";
   activeSection="billing";

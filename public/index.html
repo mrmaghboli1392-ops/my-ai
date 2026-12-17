@@ -341,6 +341,11 @@ body.chat-view #chatPanel .footer{flex:none}
   body.chat-view #chatPanel .chat-area{height:0;min-height:0}
 }
 
+.conversation-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.collapse-conversations-btn{width:30px;height:30px;flex:none;border:1px solid var(--border);border-radius:9px;background:var(--panel);color:var(--text);font-size:19px;line-height:1;display:grid;place-items:center;cursor:pointer;transition:transform .18s,background .18s}
+.collapse-conversations-btn:hover{background:var(--panel2)}
+.collapse-conversations-btn[aria-expanded="false"]{transform:rotate(180deg)}
+#conversationList[hidden]{display:none!important}
 /* Context menus for conversations and account */
 .conversation{position:relative}
 .conversation-menu-wrap,.profile-menu-wrap{position:relative;flex:none}
@@ -447,7 +452,7 @@ body.chat-view #chatPanel #messageInput{
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
-        <div class="side-title">گفتگوهای قبلی 💬</div>
+        <div class="conversation-heading"><div class="side-title">گفتگوهای قبلی 💬</div><button class="collapse-conversations-btn" id="toggleConversationsButton" type="button" aria-label="جمع کردن گفتگوها" aria-expanded="true" title="جمع کردن گفتگوها">⌃</button></div>
         <div class="conversation-list" id="conversationList"></div>
         
       </div>
@@ -747,6 +752,15 @@ function setProfile(user){currentUser=user||null;document.getElementById("profil
 function setAuthMode(mode){const registering=mode==="register";document.getElementById("loginForm").style.display=registering?"none":"grid";document.getElementById("registerForm").style.display=registering?"grid":"none";document.getElementById("loginModeButton").classList.toggle("active",!registering);document.getElementById("registerModeButton").classList.toggle("active",registering);document.getElementById("loginError").textContent="";document.getElementById("registerError").textContent="";}
 const messages=document.getElementById("messages");
 const conversationList=document.getElementById("conversationList");
+const toggleConversationsButton=document.getElementById("toggleConversationsButton");
+toggleConversationsButton.addEventListener("click",()=>{
+  const willExpand=conversationList.hidden;
+  conversationList.hidden=!willExpand;
+  toggleConversationsButton.setAttribute("aria-expanded",String(willExpand));
+  toggleConversationsButton.setAttribute("aria-label",willExpand?"جمع کردن گفتگوها":"باز کردن گفتگوها");
+  toggleConversationsButton.title=willExpand?"جمع کردن گفتگوها":"باز کردن گفتگوها";
+  toggleConversationsButton.textContent=willExpand?"⌃":"⌄";
+});
 let activeConversationId=null;
 let conversations=[];
 let selectedImage=null;

@@ -442,6 +442,21 @@ body.chat-view #chatPanel #messageInput{
 @media(max-width:700px){.pishghadam-main,.tools-main{padding-right:30px;padding-left:14px}.doc-scroll-track{width:26px}.doc-scroll-thumb{left:8px;width:8px;min-height:50px}}
 @media(prefers-reduced-motion:reduce){.doc-scroll-track,.doc-scroll-thumb{transition:none}}
 
+
+/* Pishghadam subscription: enforce consistent Persian RTL layout */
+#pishghadamMain{direction:rtl!important;text-align:right}
+#pishghadamSubscriptionNotice{direction:rtl!important;align-items:stretch;text-align:right}
+#pishghadamSubscriptionNotice .billing-header{direction:rtl!important;text-align:right!important;width:100%;align-self:stretch}
+#pishghadamSubscriptionNotice .billing-header .eyebrow{direction:rtl;text-align:right}
+#pishghadamSubscriptionNotice .billing-header h2,
+#pishghadamSubscriptionNotice .billing-header p:not(.eyebrow){direction:rtl!important;text-align:right!important;width:100%}
+#pishghadamSubscriptionNotice .billing-card{direction:rtl!important;text-align:center}
+#pishghadamSubscriptionNotice .billing-features{direction:rtl!important;text-align:right!important}
+#pishghadamSubscriptionNotice .billing-features>div{direction:rtl!important;text-align:right!important;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:9px}
+#pishghadamSubscriptionNotice .billing-status,
+#pishghadamSubscriptionNotice .billing-footnote,
+#pishghadamSubscriptionNotice .billing-security-note{direction:rtl;text-align:center}
+
 </style>
 </head>
 <body>

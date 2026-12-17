@@ -411,6 +411,25 @@ body.chat-view #chatPanel #messageInput{
   overflow-y:auto;
   overscroll-behavior:contain;
 }
+
+/* Connected tools catalog */
+.tools-main{padding:clamp(18px,4vw,48px);width:100%;max-width:1180px;margin:auto;display:flex;flex-direction:column;gap:22px;min-width:0}
+.tools-hero{padding:28px 22px;text-align:center;border:1px solid var(--border);border-radius:24px;background:radial-gradient(circle at 85% 0%,#925bff25,transparent 36%),linear-gradient(145deg,var(--panel2),var(--panel))}
+.tools-hero-icon{width:62px;height:62px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 12px 30px #7048d655}
+.tools-hero h2{font-size:clamp(21px,3vw,30px);margin:8px 0}.tools-hero p:last-child{max-width:720px;margin:0 auto;color:var(--muted);font-size:13px;line-height:2.2}
+.tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tool-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 16px;border:1px solid var(--border);border-radius:20px;background:linear-gradient(145deg,var(--panel),var(--panel2));text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}
+.tool-card:hover{transform:translateY(-3px);border-color:var(--purple);box-shadow:0 14px 28px #0002}
+.tool-logo{width:64px;height:64px;display:grid;place-items:center;border-radius:19px;background:var(--panel2);padding:13px;font-size:29px;box-shadow:0 7px 18px #0002}
+.tool-logo img{width:100%;height:100%;object-fit:contain}.github-logo,.render-logo{background:#24292f}
+.tool-card h3{margin:2px 0 0;font-size:16px}.tool-card p{min-height:38px;margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.tool-connect-button{width:100%;max-width:220px;text-align:center!important;background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;border:0}
+.tool-card-status{min-height:32px;color:var(--muted);font-size:10px;line-height:1.8}.tool-card-status.notice{color:#f0b84c}
+.tools-security-note{margin:0;padding:13px 15px;border:1px solid var(--border);border-radius:14px;background:var(--panel2);color:var(--muted);font-size:11px;line-height:2;text-align:center}
+.tool-access-action{display:inline-flex;margin-top:9px;padding:9px 13px;border:0;border-radius:10px;background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+@media(max-width:900px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tools-grid{grid-template-columns:1fr}.tools-main{padding:16px 12px}.tool-card{padding:18px}}
+
 </style>
 </head>
 <body>
@@ -451,6 +470,7 @@ body.chat-view #chatPanel #messageInput{
       <div class="section-nav">
         <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
         <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
+        <button class="section-nav-btn" id="toolsSectionButton" type="button" aria-expanded="false">🔗 اتصال ابزارها</button>
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
@@ -541,6 +561,71 @@ body.chat-view #chatPanel #messageInput{
           <button class="section-nav-btn" id="telegramConnectSectionButton" type="button">اتصال ربات تلگرام</button>
         </div>
       </div>
+    </main>
+    <main class="tools-main" id="toolsMain" style="display:none">
+      <section class="tools-hero">
+        <div class="tools-hero-icon">🔗</div>
+        <p class="eyebrow">DOC AI · CONNECTORS</p>
+        <h2>ابزارهای موردعلاقه‌ات را به DOC وصل کن</h2>
+        <p>سرویس‌ها را انتخاب کن تا دستیار بتواند در چارچوب دسترسی‌های مجاز با آن‌ها کار کند. هر اتصال باید با حساب خودت و به‌صورت امن انجام شود.</p>
+      </section>
+      <div class="tools-grid" id="toolsGrid">
+        <article class="tool-card" id="tool-github" data-provider="github">
+          <div class="tool-logo github-logo"><img src="https://cdn.simpleicons.org/github/ffffff" alt="GitHub" loading="lazy"></div>
+          <h3>GitHub</h3><p>مخزن‌ها، کدها و درخواست‌های تغییر</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="github">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-render" data-provider="render">
+          <div class="tool-logo render-logo"><img src="https://cdn.simpleicons.org/render/ffffff" alt="Render" loading="lazy"></div>
+          <h3>Render</h3><p>بررسی سرویس‌ها و مدیریت انتشار</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="render">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-google-drive" data-provider="google-drive">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/googledrive/4285f4" alt="Google Drive" loading="lazy"></div>
+          <h3>Google Drive</h3><p>جست‌وجو و خواندن فایل‌های شخصی</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="google-drive">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-gmail" data-provider="gmail">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/gmail/ea4335" alt="Gmail" loading="lazy"></div>
+          <h3>Gmail</h3><p>جست‌وجو و مدیریت ایمیل‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="gmail">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-google-calendar" data-provider="google-calendar">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/googlecalendar/4285f4" alt="Google Calendar" loading="lazy"></div>
+          <h3>Google Calendar</h3><p>برنامه‌ها و رویدادهای تقویم</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="google-calendar">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-telegram" data-provider="telegram">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/telegram/229ed9" alt="Telegram" loading="lazy"></div>
+          <h3>Telegram</h3><p>ربات‌ها و پیام‌رسانی</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="telegram">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-notion" data-provider="notion">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/notion/ffffff" alt="Notion" loading="lazy"></div>
+          <h3>Notion</h3><p>صفحه‌ها، یادداشت‌ها و پایگاه‌های کاری</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="notion">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-api" data-provider="api">
+          <div class="tool-logo">⚙️</div>
+          <h3>API سفارشی</h3><p>اتصال به سرویس‌های دارای API</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="api">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-mcp" data-provider="mcp">
+          <div class="tool-logo">🧩</div>
+          <h3>MCP Server</h3><p>افزودن ابزارهای سازگار با MCP</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="mcp">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+      </div>
+      <p class="tools-security-note">🔒 برای امنیت، رمز عبور یا توکن سرویس‌ها را در گفت‌وگو ارسال نکن. اتصال واقعی هر سرویس پس از راه‌اندازی مجوز اختصاصی و ذخیره‌سازی رمزنگاری‌شده فعال می‌شود.</p>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
       <div class="bot-connect-header">
@@ -931,6 +1016,21 @@ document.getElementById("chatForm").addEventListener("submit",async e=>{
   const input=document.getElementById("messageInput");
   const message=input.value.trim();if(!message&&!selectedImage)return;
   if(!activeConversationId){alert("ابتدا یک گفتگوی جدید بساز.");return}
+  const requestedTool=detectRequestedTool(message);
+  if(requestedTool && !selectedImage){
+    input.value="";
+    addMessage(message,"user");
+    const reply=document.createElement("div");reply.className="message bot";
+    const text=document.createElement("div");
+    text.textContent=requestedTool==="all"
+      ?"حتماً! فهرست ابزارهای قابل اتصال را باز کردم. سرویس موردنظرت را پیدا کن و روی «اتصال» بزن."
+      :"برای اتصال "+toolNames[requestedTool]+"، این بخش را باز کردم. کارت همان سرویس را انتخاب کن و روی «اتصال» بزن.";
+    reply.appendChild(text);
+    const action=document.createElement("button");action.type="button";action.className="tool-access-action";action.textContent="رفتن به بخش اتصال ابزارها";
+    action.addEventListener("click",()=>{switchSection("tools");if(requestedTool!=="all"){const card=document.getElementById("tool-"+requestedTool);card?.scrollIntoView({behavior:"smooth",block:"center"});card?.classList.add("tool-highlight");setTimeout(()=>card?.classList.remove("tool-highlight"),1800);}});
+    reply.appendChild(action);const stamp=document.createElement("span");stamp.className="message-time";stamp.textContent=getTime();reply.appendChild(stamp);messages.appendChild(reply);messages.scrollTop=messages.scrollHeight;
+    clearSelectedImage();return;
+  }
   const image=selectedImage?{...selectedImage}:null;
   input.value="";clearSelectedImage();
   addMessage(message||"لطفاً این تصویر را بررسی و توضیح بده.","user",getTime(),image?.dataUrl||null);
@@ -959,7 +1059,7 @@ function showPremiumRequiredNotice(){
 
 function switchSection(section){
   
-  if(["connect","bale","soroush","rubika","gap","eitaa","igap"].includes(section) && !hasPremiumAccess()) section="billing";
+  if(["connect","bale","soroush","rubika","gap","eitaa","igap","tools"].includes(section) && !hasPremiumAccess()) section="billing";
   if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
@@ -969,6 +1069,7 @@ function switchSection(section){
   activeSection=section;
   const aiActive=section==="ai";
   const pishghadamActive=section==="pishghadam";
+  const toolsActive=section==="tools";
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
   const baleActive=section==="bale";
@@ -976,6 +1077,7 @@ function switchSection(section){
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
+  document.getElementById("toolsMain").style.display=toolsActive?"flex":"none";
   if(pishghadamActive){
     const notice=document.getElementById("pishghadamSubscriptionNotice");
     notice.style.display=hasPremiumAccess()?"none":"grid";
@@ -1006,6 +1108,7 @@ function switchSection(section){
   document.getElementById("rubikaSidebarContent").style.display=rubikaActive?"flex":"none";
   document.getElementById("aiSectionButton").classList.toggle("active",aiActive);
   document.getElementById("pishghadamSectionButton").classList.toggle("active",pishghadamActive);
+  document.getElementById("toolsSectionButton").classList.toggle("active",toolsActive);
   document.getElementById("rubikaSectionButton").classList.toggle("active",rubikaActive);
   document.getElementById("rubikaConnectSectionButton")?.classList.toggle("active",connectActive);
   document.getElementById("baleConnectSectionButton")?.classList.toggle("active",baleActive);
@@ -1169,6 +1272,31 @@ document.getElementById("backToBillingButton").addEventListener("click",()=>{
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
+document.getElementById("toolsSectionButton").addEventListener("click",()=>switchSection("tools"));
+
+const toolNames={"github":"GitHub","render":"Render","google-drive":"Google Drive","gmail":"Gmail","google-calendar":"Google Calendar","telegram":"تلگرام","notion":"Notion","api":"API سفارشی","mcp":"MCP Server"};
+function detectRequestedTool(message){
+  const value=String(message||"").toLowerCase().replace(/[يى]/g,"ی").replace(/‌/g," ");
+  if(!/(وصل|اتصال|متصل|connect|دسترسی|لینک)/i.test(value))return null;
+  if(/(گیت\s*هاب|گیتهاب|github)/i.test(value))return "github";
+  if(/(رندر|render)/i.test(value))return "render";
+  if(/(گوگل\s*درایو|google\s*drive|drive)/i.test(value))return "google-drive";
+  if(/(جیمیل|gmail|ایمیل)/i.test(value))return "gmail";
+  if(/(تقویم|گوگل\s*کلندر|google\s*calendar|calendar)/i.test(value))return "google-calendar";
+  if(/(تلگرام|telegram)/i.test(value))return "telegram";
+  if(/(نوشن|notion)/i.test(value))return "notion";
+  if(/(api|ای پی آی|رابط برنامه نویسی)/i.test(value))return "api";
+  if(/(mcp|ام سی پی)/i.test(value))return "mcp";
+  if(/(ابزارها|ابزار|سرویس|برنامه)/i.test(value))return "all";
+  return null;
+}
+document.querySelectorAll(".tool-connect-button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const card=button.closest(".tool-card");
+    const status=card?.querySelector(".tool-card-status");
+    if(status){status.textContent="برای اتصال واقعی "+toolNames[button.dataset.tool]+" باید مجوز اختصاصی این سرویس روی سرور DOC تنظیم شود. این اتصال هنوز فعال نیست؛ توکن را در چت نفرست.";status.classList.add("notice");}
+  });
+});
 
 document.getElementById("rubikaSectionButton")?.addEventListener("click",()=>switchSection("rubika"));
 document.getElementById("rubikaConnectSectionButton")?.addEventListener("click",()=>switchSection("connect"));

@@ -457,6 +457,49 @@ body.chat-view #chatPanel #messageInput{
 #pishghadamSubscriptionNotice .billing-footnote,
 #pishghadamSubscriptionNotice .billing-security-note{direction:rtl;text-align:center}
 
+
+/* Keep subscription layout and dimensions steady on hover/focus. */
+.billing-card,
+.billing-card:hover,
+#pishghadamSubscriptionNotice .billing-card,
+#pishghadamSubscriptionNotice .billing-card:hover{
+  transform:none!important;
+  scale:1!important;
+  transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease!important;
+}
+.billing-card:hover,
+#pishghadamSubscriptionNotice .billing-card:hover{
+  box-shadow:0 12px 0 #0003,0 24px 45px #0005,inset 0 1px 0 #fff3!important;
+}
+.billing-plan-icon,
+.billing-plan-icon:hover,
+#pishghadamSubscriptionNotice .billing-plan-icon{
+  transform:translateY(-3px)!important;
+}
+.billing-buy-btn,
+.billing-buy-btn:hover,
+.billing-buy-btn:active,
+#pishghadamSubscriptionNotice .billing-buy-btn:hover,
+#pishghadamSubscriptionNotice .billing-buy-btn:active{
+  transform:none!important;
+  transition:filter .18s ease,box-shadow .18s ease,background-color .18s ease!important;
+}
+.billing-buy-btn:hover,
+#pishghadamSubscriptionNotice .billing-buy-btn:hover{
+  filter:brightness(1.06);
+  box-shadow:0 6px 0 #34206e,0 12px 22px #0005,inset 0 1px 0 #ffffff66!important;
+}
+.billing-buy-btn:active,
+#pishghadamSubscriptionNotice .billing-buy-btn:active{
+  filter:brightness(.98);
+  box-shadow:0 6px 0 #34206e,0 12px 22px #0005,inset 0 1px 0 #ffffff66!important;
+}
+.billing-features>div,
+.billing-features>div:hover,
+#pishghadamSubscriptionNotice .billing-features>div:hover{
+  transform:none!important;
+}
+
 </style>
 </head>
 <body>

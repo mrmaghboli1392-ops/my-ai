@@ -430,6 +430,18 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <p>آماده‌سازی بخش اتصال ربات گپ</p>
           <button class="section-nav-btn" id="gapConnectSectionButton" type="button">اتصال ربات گپ</button>
         </div>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://eitaa.com/favicon.ico" alt="نشان ایتا" loading="lazy">
+          <h3>ایتا</h3>
+          <p>آماده‌سازی بخش اتصال ربات ایتا</p>
+          <button class="section-nav-btn" id="eitaaConnectSectionButton" type="button">اتصال ربات ایتا</button>
+        </div>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://igap.net/favicon.ico" alt="نشان آی‌گپ" loading="lazy">
+          <h3>آی‌گپ</h3>
+          <p>آماده‌سازی بخش اتصال ربات آی‌گپ</p>
+          <button class="section-nav-btn" id="igapConnectSectionButton" type="button">اتصال ربات آی‌گپ</button>
+        </div>
       </div>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
@@ -623,6 +635,8 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <div><img src="https://vebeet.com/wp-content/uploads/2023/10/bale-color-min.jpg" alt="بله"><span>بله</span></div>
           <div><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Soroush_%2B_logo.png/960px-Soroush_%2B_logo.png" alt="سروش پلاس"><span>سروش پلاس</span></div>
           <div><img src="https://cdn.aptoide.com/imgs/e/b/c/ebc11a88437774a479162ad76f581891_icon.png" alt="گپ"><span>گپ</span></div>
+          <div><img src="https://eitaa.com/favicon.ico" alt="ایتا"><span>ایتا</span></div>
+          <div><img src="https://igap.net/favicon.ico" alt="آی‌گپ"><span>آی‌گپ</span></div>
         </div>
       </section>
       <p class="plan-payment-note">قیمت هر ۹ طرح مشخص شده است؛ خرید و پرداخت آنلاین پس از پیکربندی درگاه پرداخت فعال می‌شود.</p>
@@ -804,7 +818,7 @@ function showPremiumRequiredNotice(){
 
 function switchSection(section){
   
-  if(["connect","bale","soroush","rubika"].includes(section) && !hasPremiumAccess()) section="billing";
+  if(["connect","bale","soroush","rubika","gap","eitaa","igap"].includes(section) && !hasPremiumAccess()) section="billing";
   if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
@@ -817,7 +831,7 @@ function switchSection(section){
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
   const baleActive=section==="bale";
-  const placeholderActive=section==="soroush"||section==="gap";
+  const placeholderActive=["soroush","gap","eitaa","igap"].includes(section);
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
@@ -835,7 +849,8 @@ function switchSection(section){
   document.getElementById("messengerPlaceholderMain").style.display=placeholderActive?"flex":"none";
   if(placeholderActive){
     const isBale=section==="bale";
-    const messengerName=section==="gap"?"گپ":(isBale?"بله":"سروش");
+    const messengerNames={gap:"گپ",eitaa:"ایتا",igap:"آی‌گپ"};
+    const messengerName=messengerNames[section]||(isBale?"بله":"سروش");
     document.getElementById("messengerPlaceholderEyebrow").textContent="اتصال مستقیم به "+messengerName;
     document.getElementById("messengerPlaceholderTitle").textContent="اتصال ربات "+messengerName+" به DOC";
     document.getElementById("messengerPlaceholderDescription").textContent="این صفحه برای آماده‌سازی اتصال ربات "+messengerName+" در پیشقدم ایجاد شده است.";
@@ -855,6 +870,8 @@ function switchSection(section){
   document.getElementById("baleConnectSectionButton")?.classList.toggle("active",baleActive);
   document.getElementById("soroushConnectSectionButton")?.classList.toggle("active",section==="soroush");
   document.getElementById("gapConnectSectionButton")?.classList.toggle("active",section==="gap");
+  document.getElementById("eitaaConnectSectionButton")?.classList.toggle("active",section==="eitaa");
+  document.getElementById("igapConnectSectionButton")?.classList.toggle("active",section==="igap");
   if(rubikaActive) refreshRubikaConversations().catch(error=>{
     document.getElementById("rubikaConversationList").textContent=error.message||"دریافت گفتگوها ناموفق بود.";
   });
@@ -1017,6 +1034,8 @@ document.getElementById("rubikaConnectSectionButton")?.addEventListener("click",
 document.getElementById("baleConnectSectionButton")?.addEventListener("click",()=>switchSection("bale"));
 document.getElementById("soroushConnectSectionButton")?.addEventListener("click",()=>switchSection("soroush"));
 document.getElementById("gapConnectSectionButton")?.addEventListener("click",()=>switchSection("gap"));
+document.getElementById("eitaaConnectSectionButton")?.addEventListener("click",()=>switchSection("eitaa"));
+document.getElementById("igapConnectSectionButton")?.addEventListener("click",()=>switchSection("igap"));
 document.getElementById("soroushTokenForm").addEventListener("submit",event=>{
   event.preventDefault();
   const token=document.getElementById("soroushTokenInput").value.trim();

@@ -121,6 +121,7 @@ body{background:radial-gradient(ellipse at 50% -20%,#7148df35,transparent 48%),r
 @keyframes pishghadam-scroll-right{from{transform:translateX(-50%)}to{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.pishghadam-logo-track{animation:none}}
 
+.pishghadam-bot-connections{width:100%;margin:0 0 2px;padding:18px;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}.pishghadam-bot-connections .feature-group-title{grid-column:1/-1}.pishghadam-bot-connections .section-nav-btn{text-align:center;min-height:48px}@media(max-width:760px){.pishghadam-bot-connections{grid-template-columns:1fr}}
 .pishghadam-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pishghadam-feature-card{padding:24px;border:1px solid var(--border);border-radius:20px;background:var(--panel2);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
 .pishghadam-app-logo{width:88px;height:88px;object-fit:contain;border-radius:20px;background:#fff;padding:7px;box-shadow:0 8px 22px #00000018}.pishghadam-feature-card h3{margin:0;font-size:17px}.pishghadam-feature-card p{flex:1;margin:0 0 8px;color:var(--muted);font-size:12px;line-height:2}
@@ -347,14 +348,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
         <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
         <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
       </div>
-      <div class="section-nav feature-group" id="botConnectionsNav" style="display:none">
-        <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
-        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🟣 اتصال ربات روبیکا</button>
-        <button class="section-nav-btn" id="baleConnectSectionButton" type="button">🔵 اتصال ربات بله</button>
-        <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">🟢 اتصال ربات سروش</button>
-      </div>
-
-      <div class="ai-sidebar-content" id="aiSidebarContent">
+            <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
         <div class="side-title">گفتگوهای قبلی 💬</div>
         <div class="conversation-list" id="conversationList"></div>
@@ -413,6 +407,12 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <button class="primary-btn" id="pishghadamBuySubscriptionButton" type="button">👑 خرید اشتراک</button>
         </div>
       </section>
+<div class="section-nav feature-group pishghadam-bot-connections" id="botConnectionsNav" style="display:none">
+        <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
+        <button class="section-nav-btn" id="rubikaConnectSectionButton" type="button">🟣 اتصال ربات روبیکا</button>
+        <button class="section-nav-btn" id="baleConnectSectionButton" type="button">🔵 اتصال ربات بله</button>
+        <button class="section-nav-btn" id="soroushConnectSectionButton" type="button">🟢 اتصال ربات سروش</button>
+      </div>
       <section class="pishghadam-logo-marquee" aria-label="لوگوهای پیام‌رسان‌ها">
         <div class="pishghadam-logo-track">
           <div class="pishghadam-logo-set">
@@ -790,6 +790,8 @@ function showPremiumRequiredNotice(){
 }
 
 function switchSection(section){
+  if(section==="billing" && hasPremiumAccess()) section="pishghadam";
+  if(["connect","bale","soroush","rubika"].includes(section) && !hasPremiumAccess()) section="billing";
   if(section==="rubika" && !hasPremiumAccess()){
     if(activeSection==="billing" && section==="rubika"){
       showPremiumRequiredNotice();
@@ -808,9 +810,10 @@ function switchSection(section){
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
   if(pishghadamActive){
     const notice=document.getElementById("pishghadamSubscriptionNotice");
-    notice.style.display="grid";
+    notice.style.display=hasPremiumAccess()?"none":"grid";
     refreshBillingStatus().then(()=>{
       notice.style.display=hasPremiumAccess()?"none":"grid";
+      document.getElementById("botConnectionsNav").style.display=hasPremiumAccess()?"grid":"none";
     });
   }
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
@@ -1143,7 +1146,8 @@ async function initializeLogin(){
         document.getElementById("billingStatusText").textContent="✅ پرداخت با موفقیت تأیید شد و اشتراک فعال شد.";
         window.history.replaceState({}, "", "/");
       }else if(billingResult==="failed"){
-        switchSection("billing");
+        await refreshBillingStatus();
+        switchSection(hasPremiumAccess()?"pishghadam":"billing");
         document.getElementById("billingStatusText").textContent="پرداخت کامل نشد یا قابل تأیید نبود. در صورت کسر وجه، پیگیری از درگاه انجام شود.";
         window.history.replaceState({}, "", "/");
       }

@@ -573,6 +573,26 @@ body.chat-view #chatPanel #messageInput{
           <button class="section-nav-btn" id="telegramConnectSectionButton" type="button">اتصال ربات تلگرام</button>
         </div>
       </div>
+      <section class="billing-main pishghadam-billing-main" id="pishghadamSubscriptionNotice" style="display:none">
+        <div class="billing-header">
+          <p class="eyebrow">دسترسی ویژه پیشقدم</p>
+          <h2>برای ادامه نیاز به اشتراک است.</h2>
+          <p>با خرید اشتراک، خلاصه‌سازی هوشمند گفتگوهای روبیکا و اتصال ربات‌های پیام‌رسان برایت فعال می‌شود.</p>
+        </div>
+        <section class="billing-card">
+          <div class="billing-plan-icon" aria-label="تاج اشتراک ویژه"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="pishghadamCrownGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a6"/><stop offset=".42" stop-color="#ffc928"/><stop offset="1" stop-color="#b66a00"/></linearGradient></defs><path d="M8 48 4 17l15 12L31 7l13 22 16-12-5 31H8Z" fill="url(#pishghadamCrownGold)" stroke="#fff0a6" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 52h44" stroke="#ffe28a" stroke-width="5" stroke-linecap="round"/><circle cx="4" cy="15" r="4" fill="#fff1a1"/><circle cx="31" cy="6" r="4" fill="#fff1a1"/><circle cx="60" cy="15" r="4" fill="#fff1a1"/></svg></div>
+          <h3>قابلیت‌های اشتراک ویژه</h3>
+          <div class="billing-features">
+            <div>✓ خلاصه‌سازی هوشمند گفتگوهای روبیکا</div>
+            <div>✓ اتصال ربات روبیکا به DOC</div>
+            <div>✓ اتصال ربات بله و سایر پیام‌رسان‌ها</div>
+          </div>
+          <div class="billing-status" id="pishghadamBillingStatusText" aria-live="polite">در حال بررسی وضعیت اشتراک...</div>
+          <button class="primary-btn billing-buy-btn" id="pishghadamStartPremiumPaymentButton" type="button">خرید اشتراک</button>
+          <div class="billing-footnote" id="pishghadamBillingConfigNote">پرداخت پس از تأیید درگاه فعال می‌شود.</div>
+        </section>
+        <p class="billing-security-note">پرداخت از سمت سرور تأیید می‌شود و فقط پس از تأیید موفق، اشتراک فعال خواهد شد.</p>
+      </section>
     </main>
     <main class="tools-main" id="toolsMain" style="display:none">
       <section class="tools-hero">
@@ -1213,10 +1233,12 @@ function switchSection(section){
   document.getElementById("toolsMain").style.display=toolsActive?"flex":"none";
   if(pishghadamActive){
     const notice=document.getElementById("pishghadamSubscriptionNotice");
-    notice.style.display=hasPremiumAccess()?"none":"grid";
+    const connections=document.getElementById("botConnectionsNav");
+    if(notice) notice.style.display=hasPremiumAccess()?"none":"flex";
+    if(connections) connections.style.display=hasPremiumAccess()?"grid":"none";
     refreshBillingStatus().then(()=>{
-      notice.style.display=hasPremiumAccess()?"none":"grid";
-      document.getElementById("botConnectionsNav").style.display=hasPremiumAccess()?"grid":"none";
+      if(notice) notice.style.display=hasPremiumAccess()?"none":"flex";
+      if(connections) connections.style.display=hasPremiumAccess()?"grid":"none";
     });
   }
   document.getElementById("rubikaMain").style.display=rubikaActive?"flex":"none";
@@ -1363,32 +1385,36 @@ async function refreshBillingStatus(){
   const status=document.getElementById("billingStatusText");
   const note=document.getElementById("billingConfigNote");
   const buy=document.getElementById("startPremiumPaymentButton");
+  const pishStatus=document.getElementById("pishghadamBillingStatusText");
+  const pishNote=document.getElementById("pishghadamBillingConfigNote");
+  const pishBuy=document.getElementById("pishghadamStartPremiumPaymentButton");
   try{
     const data=await api("/billing/status");
-    billingState={
-      premium:Boolean(data.premium),
-      configured:Boolean(data.configured),
-      priceToman:data.priceToman??null,
-      expiresAt:data.expiresAt??null
-    };
-    if(billingState.premium){
-      const expiry=billingState.expiresAt?new Date(billingState.expiresAt).toLocaleDateString("fa-IR"):"";
-      status.textContent="✅ اشتراک شما فعال است."+(expiry?"\nتاریخ پایان: "+expiry:"");
-    }else{
-      status.textContent="برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، اشتراک ویژه تهیه کنید.";
-    }
-    note.textContent=billingState.configured
-      ?"درگاه پرداخت آماده است؛ خرید پس از انتخاب طرح انجام می‌شود."
-      :"درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
-    buy.textContent="خرید اشتراک";
-    buy.style.display="block";
+    billingState={premium:Boolean(data.premium),configured:Boolean(data.configured),priceToman:data.priceToman??null,expiresAt:data.expiresAt??null};
+    const statusMessage=billingState.premium
+      ? "✅ اشتراک شما فعال است."+(billingState.expiresAt?"\\nتاریخ پایان: "+new Date(billingState.expiresAt).toLocaleDateString("fa-IR"):"")
+      : "برای استفاده از امکانات پیشقدم و اتصال ربات‌ها، اشتراک ویژه تهیه کنید.";
+    const configMessage=billingState.configured
+      ? "درگاه پرداخت آماده است؛ خرید پس از انتخاب طرح انجام می‌شود."
+      : "درگاه پرداخت هنوز توسط مدیر سایت پیکربندی نشده است.";
+    if(status) status.textContent=statusMessage;
+    if(note) note.textContent=configMessage;
+    if(buy){buy.textContent="خرید اشتراک";buy.style.display="block";}
+    if(pishStatus) pishStatus.textContent=statusMessage;
+    if(pishNote) pishNote.textContent=configMessage;
+    if(pishBuy){pishBuy.textContent=billingState.premium?"مشاهده وضعیت اشتراک":"خرید اشتراک";pishBuy.style.display="block";}
     updateAccountBadge();
-    document.getElementById("botConnectionsNav").style.display=hasPremiumAccess()?"grid":"none";
+    const access=hasPremiumAccess();
+    const connections=document.getElementById("botConnectionsNav");
+    if(connections) connections.style.display=access?"grid":"none";
     const notice=document.getElementById("pishghadamSubscriptionNotice");
-    if(notice)notice.style.display=hasPremiumAccess()?"none":"grid";
+    if(notice && activeSection==="pishghadam") notice.style.display=access?"none":"flex";
   }catch(error){
-    status.textContent="❌ دریافت وضعیت اشتراک ناموفق بود: "+(error.message||"خطای نامشخص");
-    note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
+    const message="❌ دریافت وضعیت اشتراک ناموفق بود: "+(error.message||"خطای نامشخص");
+    if(status) status.textContent=message;
+    if(pishStatus) pishStatus.textContent=message;
+    if(note) note.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
+    if(pishNote) pishNote.textContent="لطفاً صفحه را دوباره بارگذاری کن.";
   }
 }
 document.getElementById("claimFreeWeeklyButton").addEventListener("click",async()=>{
@@ -1409,12 +1435,18 @@ document.getElementById("claimFreeWeeklyButton").addEventListener("click",async(
     button.textContent="دریافت اشتراک رایگان";
   }
 });
-document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>{
+let planReturnSection="billing";
+function openPremiumPlans(fromSection){
+  planReturnSection=fromSection||"billing";
   document.getElementById("billingMain").style.display="none";
+  document.getElementById("pishghadamMain").style.display="none";
   document.getElementById("plansMain").style.display="flex";
   activeSection="plans";
   showPlanCategory("weekly");
-});
+  requestAnimationFrame(updateDocCustomScrollbars);
+}
+document.getElementById("startPremiumPaymentButton").addEventListener("click",()=>openPremiumPlans("billing"));
+document.getElementById("pishghadamStartPremiumPaymentButton").addEventListener("click",()=>openPremiumPlans("pishghadam"));
 function showPlanCategory(category){
   ["weekly","monthly","yearly"].forEach(name=>{
     document.getElementById(name+"PlanFields").style.display=name===category?"grid":"none";
@@ -1426,8 +1458,15 @@ document.querySelectorAll("[data-plan-category]").forEach(button=>{
 });
 document.getElementById("backToBillingButton").addEventListener("click",()=>{
   document.getElementById("plansMain").style.display="none";
-  document.getElementById("billingMain").style.display="flex";
-  activeSection="billing";
+  if(planReturnSection==="pishghadam"){
+    document.getElementById("pishghadamMain").style.display="flex";
+    activeSection="pishghadam";
+  }else{
+    document.getElementById("billingMain").style.display="flex";
+    activeSection="billing";
+  }
+  refreshBillingStatus();
+  requestAnimationFrame(updateDocCustomScrollbars);
 });
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));

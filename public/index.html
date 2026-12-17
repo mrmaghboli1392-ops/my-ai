@@ -442,6 +442,12 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <p>آماده‌سازی بخش اتصال ربات آی‌گپ</p>
           <button class="section-nav-btn" id="igapConnectSectionButton" type="button">اتصال ربات آی‌گپ</button>
         </div>
+        <div class="bot-platform-card">
+          <img class="bot-platform-logo" src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" alt="لوگوی تلگرام" loading="lazy">
+          <h3>تلگرام</h3>
+          <p>آماده‌سازی اتصال ربات تلگرام به DOC</p>
+          <button class="section-nav-btn" id="telegramConnectSectionButton" type="button">اتصال ربات تلگرام</button>
+        </div>
       </div>
     </main>
     <main class="bot-connect-main" id="messengerPlaceholderMain" style="display:none">
@@ -637,6 +643,7 @@ body,button,input{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,san
           <div><img src="https://cdn.aptoide.com/imgs/e/b/c/ebc11a88437774a479162ad76f581891_icon.png" alt="گپ"><span>گپ</span></div>
           <div><img src="https://eitaa.com/favicon.ico" alt="ایتا"><span>ایتا</span></div>
           <div><img src="https://commons.wikimedia.org/wiki/Special:FilePath/Igap.png" alt="آی‌گپ"><span>آی‌گپ</span></div>
+          <div><img src="https://upload.wikimedia.org/wikipedia/commons/8/82/Telegram_logo.svg" alt="تلگرام"><span>تلگرام</span></div>
         </div>
       </section>
       <p class="plan-payment-note">قیمت هر ۹ طرح مشخص شده است؛ خرید و پرداخت آنلاین پس از پیکربندی درگاه پرداخت فعال می‌شود.</p>
@@ -831,7 +838,7 @@ function switchSection(section){
   const rubikaActive=section==="rubika";
   const connectActive=section==="connect";
   const baleActive=section==="bale";
-  const placeholderActive=["soroush","gap","eitaa","igap"].includes(section);
+  const placeholderActive=["soroush","gap","eitaa","igap","telegram"].includes(section);
   const billingActive=section==="billing";
   document.getElementById("chatMain").style.display=aiActive?"flex":"none";
   document.getElementById("pishghadamMain").style.display=pishghadamActive?"flex":"none";
@@ -849,7 +856,7 @@ function switchSection(section){
   document.getElementById("messengerPlaceholderMain").style.display=placeholderActive?"flex":"none";
   if(placeholderActive){
     const isBale=section==="bale";
-    const messengerNames={gap:"گپ",eitaa:"ایتا",igap:"آی‌گپ"};
+    const messengerNames={gap:"گپ",eitaa:"ایتا",igap:"آی‌گپ",telegram:"تلگرام"};
     const messengerName=messengerNames[section]||(isBale?"بله":"سروش");
     document.getElementById("messengerPlaceholderEyebrow").textContent="اتصال مستقیم به "+messengerName;
     document.getElementById("messengerPlaceholderTitle").textContent="اتصال ربات "+messengerName+" به DOC";
@@ -1036,6 +1043,7 @@ document.getElementById("soroushConnectSectionButton")?.addEventListener("click"
 document.getElementById("gapConnectSectionButton")?.addEventListener("click",()=>switchSection("gap"));
 document.getElementById("eitaaConnectSectionButton")?.addEventListener("click",()=>switchSection("eitaa"));
 document.getElementById("igapConnectSectionButton")?.addEventListener("click",()=>switchSection("igap"));
+document.getElementById("telegramConnectSectionButton")?.addEventListener("click",()=>switchSection("telegram"));
 document.getElementById("soroushTokenForm").addEventListener("submit",event=>{
   event.preventDefault();
   const token=document.getElementById("soroushTokenInput").value.trim();

@@ -341,6 +341,23 @@ body.chat-view #chatPanel .footer{flex:none}
   body.chat-view #chatPanel .chat-area{height:0;min-height:0}
 }
 
+/* Context menus for conversations and account */
+.conversation{position:relative}
+.conversation-menu-wrap,.profile-menu-wrap{position:relative;flex:none}
+.conversation-menu-trigger,.profile-menu-trigger{width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:22px;line-height:1;display:grid;place-items:center}
+.conversation-menu-trigger:hover,.profile-menu-trigger:hover{background:var(--panel2);color:var(--text)}
+.context-menu{position:absolute;z-index:100;top:calc(100% + 5px);left:0;min-width:148px;padding:6px;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-shadow:0 12px 32px #0005;display:grid;gap:3px}
+.context-menu[hidden]{display:none}
+.context-menu button{width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);font:inherit;font-size:12px;text-align:right;white-space:nowrap}
+.context-menu button:hover{background:var(--panel2)}
+.context-menu button.danger{color:#ff8295}
+.profile-card{min-width:0}
+.profile-menu-wrap{margin-right:auto}
+.profile-context-menu{top:auto;bottom:calc(100% + 5px);left:0}
+#logoutButton{color:#ff8295}
+#aiSectionButton.active{background:var(--panel);color:var(--text);border-color:#080b12;box-shadow:inset 0 0 0 1px #080b12}
+#pishghadamSectionButton.active{background:linear-gradient(120deg,var(--blue),var(--purple));color:#fff;border-color:transparent;font-weight:900;box-shadow:0 7px 20px #7048d644}
+
 /* Elegant slim scrollbars for chat and message composer; remove native arrow buttons. */
 body.chat-view #chatPanel .chat-area,
 body.chat-view #chatPanel .conversation-list,
@@ -426,16 +443,13 @@ body.chat-view #chatPanel #messageInput{
     <aside class="sidebar">
       <div class="section-nav">
         <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
-        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">🔌 اتصال ربات‌ها</button>
+        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
         <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
         <div class="side-title">گفتگوهای قبلی 💬</div>
         <div class="conversation-list" id="conversationList"></div>
-        <div class="ai-actions">
-          <button class="secondary-btn" id="renameButton">✏️ تغییر نام</button>
-          <button class="secondary-btn" id="deleteButton">🗑️ حذف گفتگو</button>
-        </div>
+        
       </div>
 
       <div class="rubika-sidebar-content" id="rubikaSidebarContent" style="display:none">
@@ -445,8 +459,7 @@ body.chat-view #chatPanel #messageInput{
       </div>
 
       <div class="sidebar-bottom common-sidebar-bottom">
-        <div class="profile-card"><div class="profile-avatar">👤</div><div class="profile-details"><strong id="profileDisplayName">محمدرضا مقبولی</strong><small id="profileUsername">@username</small><span class="role-badge" id="profileRoleBadge">مدیر DOC</span></div></div>
-        <button class="secondary-btn logout" id="logoutButton">🚪 خروج از حساب کاربری</button>
+        <div class="profile-card"><div class="profile-avatar">👤</div><div class="profile-details"><strong id="profileDisplayName">محمدرضا مقبولی</strong><small id="profileUsername">@username</small><span class="role-badge" id="profileRoleBadge">مدیر DOC</span></div><div class="profile-menu-wrap"><button class="profile-menu-trigger" id="profileMenuTrigger" type="button" aria-label="گزینه‌های حساب" aria-expanded="false">⋯</button><div class="context-menu profile-context-menu" id="profileContextMenu" hidden><button type="button" id="logoutButton">🚪 خروج از حساب</button></div></div></div>
       </div>
     </aside>
     <main class="chat-main" id="chatMain">
@@ -477,7 +490,7 @@ body.chat-view #chatPanel #messageInput{
     </main>
     <main class="pishghadam-main" id="pishghadamMain" style="display:none">
       <div class="section-nav feature-group pishghadam-bot-connections" id="botConnectionsNav" style="display:none">
-        <div class="feature-group-title">🔌 اتصال ربات‌ها</div>
+        <div class="feature-group-title">✨ پیشقدم</div>
         <div class="bot-platform-card">
           <img class="bot-platform-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Rubika_Icon.png/960px-Rubika_Icon.png" alt="لوگوی روبیکا" loading="lazy">
           <h3>روبیکا</h3>
@@ -767,12 +780,60 @@ async function api(url,options={}){
   if(!response.ok)throw new Error(data.error||"درخواست ناموفق بود.");
   return data;
 }
+function closeContextMenus(except=null){
+  document.querySelectorAll(".context-menu").forEach(menu=>{
+    if(menu!==except)menu.hidden=true;
+  });
+  document.querySelectorAll(".conversation-menu-trigger,.profile-menu-trigger").forEach(button=>{
+    const menu=button.parentElement?.querySelector(".context-menu");
+    button.setAttribute("aria-expanded",String(Boolean(menu&&!menu.hidden)));
+  });
+}
+function makeMenuButton(label,action,danger=false){
+  const button=document.createElement("button");button.type="button";button.textContent=label;
+  if(danger)button.className="danger";
+  button.addEventListener("click",event=>{event.stopPropagation();closeContextMenus();action();});
+  return button;
+}
+async function renameConversation(id){
+  const current=conversations.find(c=>String(c.id)===String(id));
+  if(!current)return;
+  const title=prompt("نام جدید گفتگو را بنویس:",current.title||"");
+  if(title===null)return;
+  if(!title.trim()){alert("نام گفتگو نمی‌تواند خالی باشد.");return;}
+  try{
+    await api("/conversations/"+encodeURIComponent(id),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:title.trim()})});
+    await refreshConversations();
+    if(String(activeConversationId)===String(id))document.getElementById("activeTitle").textContent=title.trim();
+  }catch(error){alert(error.message||"تغییر نام گفتگو ناموفق بود.");}
+}
+async function deleteConversation(id){
+  if(!confirm("این گفتگو و تمام پیام‌های آن حذف شود؟"))return;
+  try{
+    await api("/conversations/"+encodeURIComponent(id),{method:"DELETE"});
+    const wasActive=String(activeConversationId)===String(id);
+    if(wasActive)activeConversationId=null;
+    await refreshConversations();
+    if(wasActive){
+      if(conversations.length)await selectConversation(conversations[0].id);
+      else await createConversation();
+    }
+  }catch(error){alert(error.message||"حذف گفتگو ناموفق بود.");}
+}
 function renderConversations(){
   conversationList.replaceChildren();
   conversations.forEach(c=>{
     const row=document.createElement("div");row.className="conversation"+(String(c.id)===String(activeConversationId)?" active":"");
-    const select=document.createElement("button");select.className="select-chat";select.textContent=c.title;select.title=c.title;select.addEventListener("click",()=>selectConversation(c.id));
-    row.appendChild(select);conversationList.appendChild(row);
+    const select=document.createElement("button");select.type="button";select.className="select-chat";select.textContent=c.title;select.title=c.title;select.addEventListener("click",()=>selectConversation(c.id));
+    const wrap=document.createElement("div");wrap.className="conversation-menu-wrap";
+    const trigger=document.createElement("button");trigger.type="button";trigger.className="conversation-menu-trigger";trigger.textContent="⋯";trigger.title="گزینه‌های گفتگو";trigger.setAttribute("aria-expanded","false");
+    const menu=document.createElement("div");menu.className="context-menu";menu.hidden=true;
+    menu.append(makeMenuButton("✏️ ویرایش نام",()=>renameConversation(c.id)),makeMenuButton("🗑️ حذف گفتگو",()=>deleteConversation(c.id),true));
+    trigger.addEventListener("click",event=>{
+      event.stopPropagation();const opening=menu.hidden;closeContextMenus();menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));
+    });
+    menu.addEventListener("click",event=>event.stopPropagation());
+    wrap.append(trigger,menu);row.append(select,wrap);conversationList.appendChild(row);
   });
 }
 async function refreshConversations(){
@@ -831,22 +892,7 @@ document.getElementById("registerForm").addEventListener("submit",async e=>{
 document.getElementById("newChatButton").addEventListener("click",async()=>{
   try{await createConversation()}catch(e){alert(e.message)}
 });
-document.getElementById("renameButton").addEventListener("click",async()=>{
-  if(!activeConversationId)return;
-  const current=conversations.find(c=>String(c.id)===String(activeConversationId));
-  const title=prompt("نام جدید گفتگو را بنویس:",current?.title||"");
-  if(title===null)return;
-  try{await api("/conversations/"+activeConversationId,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({title})});await refreshConversations();document.getElementById("activeTitle").textContent=title.trim()}catch(e){alert(e.message)}
-});
-document.getElementById("deleteButton").addEventListener("click",async()=>{
-  if(!activeConversationId)return;
-  if(!confirm("این گفتگو و تمام پیام‌های آن حذف شود؟"))return;
-  try{
-    await api("/conversations/"+activeConversationId,{method:"DELETE"});
-    activeConversationId=null;await refreshConversations();
-    if(conversations.length)await selectConversation(conversations[0].id);else await createConversation();
-  }catch(e){alert(e.message)}
-});
+
 document.getElementById("attachButton").addEventListener("click",()=>document.getElementById("imageInput").click());
 document.getElementById("imageInput").addEventListener("change",e=>{
   const file=e.target.files?.[0];if(!file)return;
@@ -1242,6 +1288,12 @@ document.getElementById("rubikaDisconnectButton").addEventListener("click",async
   }
 });
 
+document.getElementById("profileMenuTrigger").addEventListener("click",event=>{
+  event.stopPropagation();const menu=document.getElementById("profileContextMenu");const opening=menu.hidden;closeContextMenus();menu.hidden=!opening;event.currentTarget.setAttribute("aria-expanded",String(opening));
+});
+document.getElementById("profileContextMenu").addEventListener("click",event=>event.stopPropagation());
+document.addEventListener("click",()=>closeContextMenus());
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeContextMenus()});
 document.getElementById("logoutButton").addEventListener("click",async()=>{
   try{await fetch("/logout",{method:"POST",credentials:"same-origin"})}finally{activeConversationId=null;setProfile(null);showLogin()}
 });

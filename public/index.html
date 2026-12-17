@@ -413,7 +413,7 @@ body.chat-view #chatPanel #messageInput{
 }
 
 /* Connected tools catalog */
-.tools-main{padding:clamp(18px,4vw,48px);width:100%;max-width:1180px;margin:auto;display:flex;flex-direction:column;gap:22px;min-width:0}
+.tools-main{padding:clamp(18px,4vw,48px);width:100%;max-width:1180px;margin:auto;display:flex;flex-direction:column;gap:22px;min-width:0;min-height:0;max-height:calc(100vh - 125px);overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;scrollbar-gutter:stable}
 .tools-hero{padding:28px 22px;text-align:center;border:1px solid var(--border);border-radius:24px;background:radial-gradient(circle at 85% 0%,#925bff25,transparent 36%),linear-gradient(145deg,var(--panel2),var(--panel))}
 .tools-hero-icon{width:62px;height:62px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 12px 30px #7048d655}
 .tools-hero h2{font-size:clamp(21px,3vw,30px);margin:8px 0}.tools-hero p:last-child{max-width:720px;margin:0 auto;color:var(--muted);font-size:13px;line-height:2.2}
@@ -622,6 +622,126 @@ body.chat-view #chatPanel #messageInput{
           <div class="tool-logo">🧩</div>
           <h3>MCP Server</h3><p>افزودن ابزارهای سازگار با MCP</p>
           <button class="section-nav-btn tool-connect-button" type="button" data-tool="mcp">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-slack" data-provider="slack">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/slack/e01e5a" alt="Slack" loading="lazy"></div>
+          <h3>Slack</h3><p>پیام‌ها و کانال‌های کاری</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="slack">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-discord" data-provider="discord">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/discord/5865f2" alt="Discord" loading="lazy"></div>
+          <h3>Discord</h3><p>سرورها و پیام‌های انجمن</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="discord">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-microsoft-onedrive" data-provider="microsoft-onedrive">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/microsoftonedrive/0078d4" alt="OneDrive" loading="lazy"></div>
+          <h3>OneDrive</h3><p>فایل‌های فضای ابری مایکروسافت</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="microsoft-onedrive">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-outlook" data-provider="outlook">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/microsoftoutlook/0078d4" alt="Outlook" loading="lazy"></div>
+          <h3>Outlook</h3><p>ایمیل و تقویم مایکروسافت</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="outlook">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-dropbox" data-provider="dropbox">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/dropbox/0061ff" alt="Dropbox" loading="lazy"></div>
+          <h3>Dropbox</h3><p>ذخیره و اشتراک فایل‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="dropbox">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-trello" data-provider="trello">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/trello/0052cc" alt="Trello" loading="lazy"></div>
+          <h3>Trello</h3><p>مدیریت پروژه و کارت‌های کاری</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="trello">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-jira" data-provider="jira">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/jira/2684ff" alt="Jira" loading="lazy"></div>
+          <h3>Jira</h3><p>پیگیری وظایف و باگ‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="jira">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-supabase" data-provider="supabase">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/supabase/3ecf8e" alt="Supabase" loading="lazy"></div>
+          <h3>Supabase</h3><p>پایگاه داده و بک‌اند</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="supabase">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-firebase" data-provider="firebase">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/firebase/ffca28" alt="Firebase" loading="lazy"></div>
+          <h3>Firebase</h3><p>ابزارهای اپلیکیشن و پایگاه داده</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="firebase">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-vercel" data-provider="vercel">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/vercel/ffffff" alt="Vercel" loading="lazy"></div>
+          <h3>Vercel</h3><p>انتشار و میزبانی وب‌سایت</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="vercel">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-netlify" data-provider="netlify">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/netlify/00c7b7" alt="Netlify" loading="lazy"></div>
+          <h3>Netlify</h3><p>انتشار سایت و مدیریت وب</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="netlify">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-wordpress" data-provider="wordpress">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/wordpress/21759b" alt="WordPress" loading="lazy"></div>
+          <h3>WordPress</h3><p>مدیریت سایت و نوشته‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="wordpress">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-shopify" data-provider="shopify">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/shopify/7ab55c" alt="Shopify" loading="lazy"></div>
+          <h3>Shopify</h3><p>فروشگاه اینترنتی و سفارش‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="shopify">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-airtable" data-provider="airtable">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/airtable/18bfff" alt="Airtable" loading="lazy"></div>
+          <h3>Airtable</h3><p>جدول‌ها و گردش‌کارها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="airtable">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-figma" data-provider="figma">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/figma/f24e1e" alt="Figma" loading="lazy"></div>
+          <h3>Figma</h3><p>فایل‌های طراحی و همکاری</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="figma">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-linear" data-provider="linear">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/linear/5e6ad2" alt="Linear" loading="lazy"></div>
+          <h3>Linear</h3><p>مدیریت کارها و توسعه محصول</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="linear">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-zapier" data-provider="zapier">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/zapier/ff4a00" alt="Zapier" loading="lazy"></div>
+          <h3>Zapier</h3><p>خودکارسازی بین سرویس‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="zapier">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-make" data-provider="make">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/make/6d00cc" alt="Make" loading="lazy"></div>
+          <h3>Make</h3><p>ساخت گردش‌کارهای خودکار</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="make">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-stripe" data-provider="stripe">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/stripe/635bff" alt="Stripe" loading="lazy"></div>
+          <h3>Stripe</h3><p>پرداخت‌ها و گزارش تراکنش‌ها</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="stripe">اتصال</button>
+          <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
+        </article>
+        <article class="tool-card" id="tool-postgresql" data-provider="postgresql">
+          <div class="tool-logo"><img src="https://cdn.simpleicons.org/postgresql/4169e1" alt="PostgreSQL" loading="lazy"></div>
+          <h3>PostgreSQL</h3><p>اتصال امن به پایگاه داده</p>
+          <button class="section-nav-btn tool-connect-button" type="button" data-tool="postgresql">اتصال</button>
           <small class="tool-card-status" aria-live="polite">اتصال اختصاصی هنوز فعال نشده است.</small>
         </article>
       </div>
@@ -1274,7 +1394,7 @@ document.getElementById("aiSectionButton").addEventListener("click",()=>switchSe
 document.getElementById("pishghadamSectionButton").addEventListener("click",()=>switchSection("pishghadam"));
 document.getElementById("toolsSectionButton").addEventListener("click",()=>switchSection("tools"));
 
-const toolNames={"github":"GitHub","render":"Render","google-drive":"Google Drive","gmail":"Gmail","google-calendar":"Google Calendar","telegram":"تلگرام","notion":"Notion","api":"API سفارشی","mcp":"MCP Server"};
+const toolNames={"github":"GitHub","render":"Render","google-drive":"Google Drive","gmail":"Gmail","google-calendar":"Google Calendar","telegram":"تلگرام","notion":"Notion","api":"API سفارشی","mcp":"MCP Server","slack":"Slack","discord":"Discord","microsoft-onedrive":"OneDrive","outlook":"Outlook","dropbox":"Dropbox","trello":"Trello","jira":"Jira","supabase":"Supabase","firebase":"Firebase","vercel":"Vercel","netlify":"Netlify","wordpress":"WordPress","shopify":"Shopify","airtable":"Airtable","figma":"Figma","linear":"Linear","zapier":"Zapier","make":"Make","stripe":"Stripe","postgresql":"PostgreSQL"};
 function detectRequestedTool(message){
   const value=String(message||"").toLowerCase().replace(/[يى]/g,"ی").replace(/‌/g," ");
   if(!/(وصل|اتصال|متصل|connect|دسترسی|لینک)/i.test(value))return null;
@@ -1287,6 +1407,26 @@ function detectRequestedTool(message){
   if(/(نوشن|notion)/i.test(value))return "notion";
   if(/(api|ای پی آی|رابط برنامه نویسی)/i.test(value))return "api";
   if(/(mcp|ام سی پی)/i.test(value))return "mcp";
+  if(/(slack|Slack)/i.test(value))return "slack";
+  if(/(discord|Discord)/i.test(value))return "discord";
+  if(/(microsoft\s*onedrive|OneDrive)/i.test(value))return "microsoft-onedrive";
+  if(/(outlook|Outlook)/i.test(value))return "outlook";
+  if(/(dropbox|Dropbox)/i.test(value))return "dropbox";
+  if(/(trello|Trello)/i.test(value))return "trello";
+  if(/(jira|Jira)/i.test(value))return "jira";
+  if(/(supabase|Supabase)/i.test(value))return "supabase";
+  if(/(firebase|Firebase)/i.test(value))return "firebase";
+  if(/(vercel|Vercel)/i.test(value))return "vercel";
+  if(/(netlify|Netlify)/i.test(value))return "netlify";
+  if(/(wordpress|WordPress)/i.test(value))return "wordpress";
+  if(/(shopify|Shopify)/i.test(value))return "shopify";
+  if(/(airtable|Airtable)/i.test(value))return "airtable";
+  if(/(figma|Figma)/i.test(value))return "figma";
+  if(/(linear|Linear)/i.test(value))return "linear";
+  if(/(zapier|Zapier)/i.test(value))return "zapier";
+  if(/(make|Make)/i.test(value))return "make";
+  if(/(stripe|Stripe)/i.test(value))return "stripe";
+  if(/(postgresql|PostgreSQL)/i.test(value))return "postgresql";
   if(/(ابزارها|ابزار|سرویس|برنامه)/i.test(value))return "all";
   return null;
 }

@@ -30,13 +30,24 @@ const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "";
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "";
 const ADMIN_USERNAME = String(process.env.DOC_ADMIN_USERNAME || "mohammadreza").trim().toLowerCase();
 
-// Route each task to the most suitable provider, then fall back automatically.
+// Route requests through configured providers with automatic fallback.
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "";
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
+const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || "";
+const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || "";
+const CLOUDFLARE_AI_MODEL = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.2-3b-instruct";
+
 function hasTextAIProvider() {
-  return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY);
+  return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY ||
+    GEMINI_API_KEY || OPENROUTER_API_KEY ||
+    (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID));
 }
 
 function hasVisionAIProvider() {
-  return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY);
+  return Boolean(GROQ_API_KEY || COHERE_API_KEY || MISTRAL_API_KEY ||
+    GEMINI_API_KEY || OPENROUTER_API_KEY);
 }
 
 function isTextAnalysisRequest(message) {
@@ -45,71 +56,130 @@ function isTextAnalysisRequest(message) {
     /تحلیل|آنالیز|بررسی\s*(کن|کنید|کنه)|خلاصه|جمع.?بندی|نقد\s*(کن|کنید)|استخراج\s*(نکات|اطلاعات)|مقایسه\s*(این|متن|دو)|متن\s*(زیر|رو).{0,30}(بررسی|تحلیل|خلاصه)/i.test(text);
 }
 
-async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 1200, task = "general" }) {
-  const groq = GROQ_API_KEY ? {
-    name: "Groq",
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    key: GROQ_API_KEY,
-    body: { model: "openai/gpt-oss-120b", messages, temperature, max_completion_tokens: maxTokens },
-    parse: data => data.choices?.[0]?.message?.content
-  } : null;
-  const mistral = MISTRAL_API_KEY ? {
-    name: "Mistral",
-    url: "https://api.mistral.ai/v1/chat/completions",
-    key: MISTRAL_API_KEY,
-    body: { model: "mistral-small-latest", messages, temperature, max_tokens: maxTokens },
-    parse: data => data.choices?.[0]?.message?.content
-  } : null;
-  const cohere = COHERE_API_KEY ? {
-    name: "Cohere",
-    url: "https://api.cohere.com/v2/chat",
-    key: COHERE_API_KEY,
-    body: { model: "command-a-03-2025", messages, temperature, max_tokens: maxTokens },
-    parse: data => (data.message?.content || [])
-      .filter(item => item.type === "text" && typeof item.text === "string")
-      .map(item => item.text).join("\\n")
-  } : null;
+function completionResult(content) {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ choices: [{ message: { content: String(content).trim() } }] })
+  };
+}
 
-  const providers = task === "analysis"
-    ? [cohere, mistral, groq]
-    : [mistral, groq, cohere];
+function geminiRequestParts(messages) {
+  const contents = [];
+  const systemParts = [];
+  for (const message of messages || []) {
+    const role = String(message?.role || "user");
+    const raw = message?.content;
+    const items = Array.isArray(raw) ? raw : [{ type: "text", text: String(raw ?? "") }];
+    const parts = [];
+    for (const item of items) {
+      if (typeof item === "string") {
+        parts.push({ text: item });
+      } else if (item?.type === "text" && typeof item.text === "string") {
+        parts.push({ text: item.text });
+      } else if (item?.type === "image_url") {
+        const imageUrl = typeof item.image_url === "string" ? item.image_url : item.image_url?.url;
+        const match = typeof imageUrl === "string"
+          ? imageUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/)
+          : null;
+        if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+      }
+    }
+    if (!parts.length) continue;
+    if (role === "system") systemParts.push(...parts);
+    else contents.push({ role: role === "assistant" ? "model" : "user", parts });
+  }
+  return { contents, systemInstruction: systemParts.length ? { parts: systemParts } : undefined };
+}
 
+async function callGemini(messages, temperature, maxTokens) {
+  const converted = geminiRequestParts(messages);
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(GEMINI_MODEL) + ":generateContent",
+    {
+      method: "POST",
+      headers: { "x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: converted.contents,
+        ...(converted.systemInstruction ? { systemInstruction: converted.systemInstruction } : {}),
+        generationConfig: { temperature, maxOutputTokens: maxTokens }
+      }),
+      signal: AbortSignal.timeout(60000)
+    }
+  );
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) return { ok: false, status: response.status, error: data?.error?.message || "" };
+  const content = (data.candidates?.[0]?.content?.parts || [])
+    .filter(part => typeof part.text === "string").map(part => part.text).join("\n");
+  return { ok: true, content };
+}
+
+async function callCloudflare(messages, temperature, maxTokens) {
+  const url = "https://api.cloudflare.com/client/v4/accounts/" +
+    encodeURIComponent(CLOUDFLARE_ACCOUNT_ID) + "/ai/run/" +
+    encodeURIComponent(CLOUDFLARE_AI_MODEL);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + CLOUDFLARE_API_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify({ messages, temperature, max_tokens: maxTokens }),
+    signal: AbortSignal.timeout(60000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    return { ok: false, status: response.status || 502, error: data.errors?.[0]?.message || "" };
+  }
+  return { ok: true, content: data.result?.response || data.result?.output_text || "" };
+}
+
+function openAIProvider(name, url, key, model, messages, temperature, maxTokens, extraHeaders = {}) {
+  return {
+    name,
+    run: async () => {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + key,
+          "Content-Type": "application/json",
+          ...extraHeaders
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature,
+          max_tokens: maxTokens
+        }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return { ok: false, status: response.status, error: data?.error?.message || "" };
+      return { ok: true, content: data.choices?.[0]?.message?.content };
+    }
+  };
+}
+
+async function runProviderFallback(providers, taskLabel) {
   let lastStatus = 503;
   for (const provider of providers.filter(Boolean)) {
     try {
-      const response = await fetch(provider.url, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + provider.key,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(provider.body),
-        signal: AbortSignal.timeout(45000)
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        lastStatus = response.status;
-        console.warn(provider.name + " AI provider returned HTTP " + response.status + "; trying next provider.");
+      const result = await provider.run();
+      if (!result.ok) {
+        lastStatus = result.status || 502;
+        console.warn(provider.name + " returned HTTP " + lastStatus + "; trying next AI provider.");
         continue;
       }
-      const content = provider.parse(data);
-      if (!content || !String(content).trim()) {
+      if (!result.content || !String(result.content).trim()) {
         lastStatus = 502;
-        console.warn(provider.name + " AI provider returned an empty response; trying next provider.");
+        console.warn(provider.name + " returned an empty response; trying next AI provider.");
         continue;
       }
-      console.log("AI response generated by " + provider.name + " (" + task + ").");
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ choices: [{ message: { content: String(content).trim() } }] })
-      };
+      console.log("AI response generated by " + provider.name + " (" + taskLabel + ").");
+      return completionResult(result.content);
     } catch (error) {
       lastStatus = 502;
-      console.warn(provider.name + " AI provider request failed; trying next provider.");
+      console.warn(provider.name + " request failed; trying next AI provider.");
     }
   }
-
   return {
     ok: false,
     status: lastStatus,
@@ -117,73 +187,91 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
   };
 }
 
-async function requestVisionCompletion({ messages, temperature = 0.7, maxTokens = 2048 }) {
-  const providers = [];
-  if (GROQ_API_KEY) providers.push({
-    name: "Groq Vision",
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    key: GROQ_API_KEY,
-    body: { model: "qwen/qwen3.6-27b", messages, temperature, max_completion_tokens: maxTokens },
-    parse: data => data.choices?.[0]?.message?.content
-  });
-  if (COHERE_API_KEY) providers.push({
-    name: "Cohere Vision",
-    url: "https://api.cohere.com/v2/chat",
-    key: COHERE_API_KEY,
-    body: { model: "command-a-plus-05-2026", messages, temperature, max_tokens: maxTokens },
-    parse: data => (data.message?.content || [])
-      .filter(item => item.type === "text" && typeof item.text === "string")
-      .map(item => item.text).join("\\n")
-  });
-  if (MISTRAL_API_KEY) providers.push({
-    name: "Mistral Vision",
-    url: "https://api.mistral.ai/v1/chat/completions",
-    key: MISTRAL_API_KEY,
-    body: { model: "mistral-small-2506", messages, temperature, max_tokens: maxTokens },
-    parse: data => data.choices?.[0]?.message?.content
-  });
-
-  let lastStatus = 503;
-  for (const provider of providers) {
-    try {
-      const response = await fetch(provider.url, {
+async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 1200, task = "general" }) {
+  const groq = GROQ_API_KEY ? openAIProvider(
+    "Groq", "https://api.groq.com/openai/v1/chat/completions", GROQ_API_KEY,
+    "openai/gpt-oss-120b", messages, temperature, maxTokens
+  ) : null;
+  const mistral = MISTRAL_API_KEY ? openAIProvider(
+    "Mistral", "https://api.mistral.ai/v1/chat/completions", MISTRAL_API_KEY,
+    "mistral-small-latest", messages, temperature, maxTokens
+  ) : null;
+  const cohere = COHERE_API_KEY ? {
+    name: "Cohere",
+    run: async () => {
+      const response = await fetch("https://api.cohere.com/v2/chat", {
         method: "POST",
-        headers: {
-          "Authorization": "Bearer " + provider.key,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(provider.body),
+        headers: { "Authorization": "Bearer " + COHERE_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "command-a-03-2025", messages, temperature, max_tokens: maxTokens }),
         signal: AbortSignal.timeout(60000)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        lastStatus = response.status;
-        console.warn(provider.name + " returned HTTP " + response.status + "; trying next vision provider.");
-        continue;
-      }
-      const content = provider.parse(data);
-      if (!content || !String(content).trim()) {
-        lastStatus = 502;
-        console.warn(provider.name + " returned an empty response; trying next vision provider.");
-        continue;
-      }
-      console.log("Image analyzed by " + provider.name + ".");
+      if (!response.ok) return { ok: false, status: response.status, error: data?.message || "" };
       return {
         ok: true,
-        status: 200,
-        json: async () => ({ choices: [{ message: { content: String(content).trim() } }] })
+        content: (data.message?.content || []).filter(item => item.type === "text" && typeof item.text === "string")
+          .map(item => item.text).join("\n")
       };
-    } catch (error) {
-      lastStatus = 502;
-      console.warn(provider.name + " request failed; trying next vision provider.");
     }
-  }
+  } : null;
+  const gemini = GEMINI_API_KEY ? {
+    name: "Gemini",
+    run: () => callGemini(messages, temperature, maxTokens)
+  } : null;
+  const openrouter = OPENROUTER_API_KEY ? openAIProvider(
+    "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", OPENROUTER_API_KEY,
+    OPENROUTER_MODEL, messages, temperature, maxTokens,
+    { "HTTP-Referer": APP_BASE_URL, "X-Title": "DOC AI" }
+  ) : null;
+  const cloudflare = CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID ? {
+    name: "Cloudflare Workers AI",
+    run: () => callCloudflare(messages, temperature, maxTokens)
+  } : null;
 
-  return {
-    ok: false,
-    status: lastStatus,
-    json: async () => ({ error: { message: "All configured vision providers failed." } })
-  };
+  const providers = task === "analysis"
+    ? [gemini, cohere, groq, openrouter, mistral, cloudflare]
+    : [groq, gemini, openrouter, mistral, cohere, cloudflare];
+  return runProviderFallback(providers, task);
+}
+
+async function requestVisionCompletion({ messages, temperature = 0.7, maxTokens = 2048 }) {
+  const providers = [];
+  if (GROQ_API_KEY) providers.push(openAIProvider(
+    "Groq Vision", "https://api.groq.com/openai/v1/chat/completions", GROQ_API_KEY,
+    "qwen/qwen3.8-27b", messages, temperature, maxTokens
+  ));
+  if (GEMINI_API_KEY) providers.push({
+    name: "Gemini Vision",
+    run: () => callGemini(messages, temperature, maxTokens)
+  });
+  if (OPENROUTER_API_KEY) providers.push(openAIProvider(
+    "OpenRouter Vision", "https://openrouter.ai/api/v1/chat/completions", OPENROUTER_API_KEY,
+    OPENROUTER_MODEL, messages, temperature, maxTokens,
+    { "HTTP-Referer": APP_BASE_URL, "X-Title": "DOC AI" }
+  ));
+  if (COHERE_API_KEY) providers.push({
+    name: "Cohere Vision",
+    run: async () => {
+      const response = await fetch("https://api.cohere.com/v2/chat", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + COHERE_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "command-a-plus-05-2026", messages, temperature, max_tokens: maxTokens }),
+        signal: AbortSignal.timeout(60000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return { ok: false, status: response.status, error: data?.message || "" };
+      return {
+        ok: true,
+        content: (data.message?.content || []).filter(item => item.type === "text" && typeof item.text === "string")
+          .map(item => item.text).join("\n")
+      };
+    }
+  });
+  if (MISTRAL_API_KEY) providers.push(openAIProvider(
+    "Mistral Vision", "https://api.mistral.ai/v1/chat/completions", MISTRAL_API_KEY,
+    "mistral-small-2506", messages, temperature, maxTokens
+  ));
+  return runProviderFallback(providers, "vision");
 }
 
 let activeRubikaToken = null;

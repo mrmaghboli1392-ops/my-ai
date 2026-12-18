@@ -708,11 +708,15 @@ async function initializeDatabase() {
   `);
 
   await db.query("ALTER TABLE rubika_updates ADD COLUMN IF NOT EXISTS reply_status TEXT NOT NULL DEFAULT 'pending'");
+  await db.query("ALTER TABLE rubika_updates ADD COLUMN IF NOT EXISTS reply_retry_after TIMESTAMPTZ");
+  await db.query("ALTER TABLE rubika_updates ADD COLUMN IF NOT EXISTS reply_attempts INTEGER NOT NULL DEFAULT 0");
 
   await db.query("CREATE TABLE IF NOT EXISTS rubika_chat_messages (id BIGSERIAL PRIMARY KEY, chat_id TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('user', 'assistant')), sender_id TEXT, message_text TEXT NOT NULL, rubika_update_id BIGINT UNIQUE REFERENCES rubika_updates(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
 
   await db.query("CREATE INDEX IF NOT EXISTS rubika_chat_history_idx ON rubika_chat_messages (chat_id, id DESC)");
   await db.query("CREATE TABLE IF NOT EXISTS bale_updates (id BIGSERIAL PRIMARY KEY, update_id BIGINT NOT NULL UNIQUE, chat_id TEXT, sender_id TEXT, message_id TEXT, message_text TEXT, raw_update JSONB NOT NULL, reply_status TEXT NOT NULL DEFAULT 'pending', received_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await db.query("ALTER TABLE bale_updates ADD COLUMN IF NOT EXISTS reply_retry_after TIMESTAMPTZ");
+  await db.query("ALTER TABLE bale_updates ADD COLUMN IF NOT EXISTS reply_attempts INTEGER NOT NULL DEFAULT 0");
   await db.query("CREATE INDEX IF NOT EXISTS bale_updates_received_idx ON bale_updates (received_at DESC)");
   await db.query("CREATE TABLE IF NOT EXISTS bale_chat_messages (id BIGSERIAL PRIMARY KEY, chat_id TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('user', 'assistant')), sender_id TEXT, message_text TEXT NOT NULL, bale_update_id BIGINT UNIQUE REFERENCES bale_updates(id) ON DELETE CASCADE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
   await db.query("CREATE INDEX IF NOT EXISTS bale_chat_history_idx ON bale_chat_messages (chat_id, id DESC)");
@@ -1813,11 +1817,13 @@ async function generateAndSendRubikaReply(row) {
   const aiData = await aiResponse.json().catch(() => ({}));
   if (!aiResponse.ok) {
     console.error("Rubika AI reply failed:", aiResponse.status, aiData?.error?.message || "unknown");
+    await db.query("UPDATE rubika_updates SET reply_retry_after = NOW() + INTERVAL '15 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]);
     return false;
   }
   const reply = aiData.choices?.[0]?.message?.content?.trim();
   if (!reply) {
     console.error("Rubika AI returned an empty reply.");
+    await db.query("UPDATE rubika_updates SET reply_retry_after = NOW() + INTERVAL '15 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]);
     return false;
   }
 
@@ -1837,6 +1843,7 @@ async function generateAndSendRubikaReply(row) {
   const sendData = await sendResponse.json().catch(() => ({}));
   if (!sendResponse.ok || (sendData?.status && sendData.status !== "OK")) {
     console.error("Rubika sendMessage failed:", sendResponse.status, sendData?.status || "unknown");
+    await db.query("UPDATE rubika_updates SET reply_retry_after = NOW() + INTERVAL '5 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]);
     return false;
   }
 
@@ -1852,13 +1859,14 @@ async function generateAndSendRubikaReply(row) {
 async function processPendingRubikaReplies() {
   if (!rubikaBotId || !hasTextAIProvider()) return;
   const pending = await db.query(
-    "SELECT id, chat_id, sender_id, message_id, message_text FROM rubika_updates WHERE reply_status = 'pending' AND message_text IS NOT NULL ORDER BY id ASC LIMIT 5"
+    "SELECT id, chat_id, sender_id, message_id, message_text FROM rubika_updates WHERE reply_status = 'pending' AND message_text IS NOT NULL AND (reply_retry_after IS NULL OR reply_retry_after <= NOW()) ORDER BY id ASC LIMIT 5"
   );
   for (const row of pending.rows) {
     try {
       await generateAndSendRubikaReply(row);
     } catch (error) {
       console.error("Rubika reply processing failed:", error.message);
+      await db.query("UPDATE rubika_updates SET reply_retry_after = NOW() + INTERVAL '15 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]).catch(() => {});
     }
   }
 }
@@ -1984,7 +1992,7 @@ async function pollBaleUpdates() {
       if (Number.isFinite(Number(update.update_id))) nextOffset = Math.max(nextOffset, Number(update.update_id) + 1);
     }
     if (updates.length) await db.query("INSERT INTO doc_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", ["bale_next_offset", String(nextOffset)]);
-    const pending = await db.query("SELECT id, chat_id, sender_id, message_id, message_text FROM bale_updates WHERE reply_status = 'pending' AND message_text IS NOT NULL ORDER BY id ASC LIMIT 5");
+    const pending = await db.query("SELECT id, chat_id, sender_id, message_id, message_text FROM bale_updates WHERE reply_status = 'pending' AND message_text IS NOT NULL AND (reply_retry_after IS NULL OR reply_retry_after <= NOW()) ORDER BY id ASC LIMIT 5");
     for (const row of pending.rows) {
       try {
         if (!row.chat_id || !row.message_text?.trim() || (row.sender_id && row.sender_id === baleBotId)) {
@@ -2003,17 +2011,17 @@ async function pollBaleUpdates() {
         });
         const aiData = await ai.json().catch(() => ({}));
         const reply = aiData.choices?.[0]?.message?.content?.trim();
-        if (!ai.ok || !reply) { console.error("Bale AI response failed:", aiData?.error?.message || ai.status); continue; }
+        if (!ai.ok || !reply) { console.error("Bale AI response failed:", aiData?.error?.message || ai.status); await db.query("UPDATE bale_updates SET reply_retry_after = NOW() + INTERVAL '15 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]); continue; }
         const sent = await fetch("https://tapi.bale.ai/bot" + encodeURIComponent(activeBaleToken) + "/sendMessage", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ chat_id: row.chat_id, text: reply.slice(0, 4000), ...(row.message_id ? { reply_to_message_id: Number(row.message_id) } : {}) }),
           signal: AbortSignal.timeout(20000)
         });
         const sentData = await sent.json().catch(() => ({}));
-        if (!sent.ok || sentData?.ok !== true) { console.error("Bale sendMessage failed:", sentData?.description || sent.status); continue; }
+        if (!sent.ok || sentData?.ok !== true) { console.error("Bale sendMessage failed:", sentData?.description || sent.status); await db.query("UPDATE bale_updates SET reply_retry_after = NOW() + INTERVAL '5 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]); continue; }
         await db.query("INSERT INTO bale_chat_messages (chat_id, role, message_text) VALUES ($1, 'assistant', $2)", [row.chat_id, reply.slice(0, 4000)]);
         await db.query("UPDATE bale_updates SET reply_status = 'done' WHERE id = $1", [row.id]);
-      } catch (error) { console.error("Bale reply processing failed:", error.message); }
+      } catch (error) { console.error("Bale reply processing failed:", error.message); await db.query("UPDATE bale_updates SET reply_retry_after = NOW() + INTERVAL '15 minutes', reply_attempts = reply_attempts + 1 WHERE id = $1", [row.id]).catch(() => {}); }
     }
   } catch (error) { console.error("Bale polling error:", error.message); }
 }

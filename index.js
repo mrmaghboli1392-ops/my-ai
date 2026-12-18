@@ -39,6 +39,10 @@ const OPENROUTER_VISION_MODEL = process.env.OPENROUTER_VISION_MODEL || "";
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || "";
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || "";
 const CLOUDFLARE_AI_MODEL = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.2-3b-instruct";
+const HOOSHI_API_KEY = process.env.HOOSHI_API_KEY || "";
+const HOOSHI_MODEL = process.env.HOOSHI_MODEL || "openai/gpt-5.5";
+const NOVIN_API_KEY = process.env.NOVIN_API_KEY || "";
+const NOVIN_MODEL = process.env.NOVIN_MODEL || "openai/gpt-4o";
 const AI_PROVIDER_COOLDOWN_SETTING = "ai_provider_cooldowns";
 let aiProviderCooldowns = {};
 let aiProviderCooldownsLoaded = false;
@@ -46,7 +50,7 @@ let aiProviderCooldownsLoaded = false;
 function hasTextAIProvider() {
   return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY ||
     GEMINI_API_KEY || OPENROUTER_API_KEY ||
-    (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID));
+    (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID) || HOOSHI_API_KEY || NOVIN_API_KEY);
 }
 
 function hasVisionAIProvider() {
@@ -352,10 +356,18 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
     name: "Cloudflare Workers AI",
     run: () => callCloudflare(messages, temperature, maxTokens)
   } : null;
+  const hooshi = HOOSHI_API_KEY ? openAIProvider(
+    "Hooshi", "https://api.hooshi.ai/v1/chat/completions", HOOSHI_API_KEY,
+    HOOSHI_MODEL, messages, temperature, maxTokens
+  ) : null;
+  const novin = NOVIN_API_KEY ? openAIProvider(
+    "Novin Cloud", "https://iapi.novin.cloud/v1/chat/completions", NOVIN_API_KEY,
+    NOVIN_MODEL, messages, temperature, maxTokens
+  ) : null;
 
   const providers = task === "analysis"
-    ? [gemini, cohere, groq, openrouter, mistral, cloudflare]
-    : [groq, gemini, openrouter, mistral, cohere, cloudflare];
+    ? [gemini, cohere, groq, openrouter, mistral, cloudflare, hooshi, novin]
+    : [groq, gemini, openrouter, mistral, cohere, cloudflare, hooshi, novin];
   return runProviderFallback(providers, task);
 }
 

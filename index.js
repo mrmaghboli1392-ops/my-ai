@@ -47,6 +47,7 @@ const HOOSHVANA_API_KEY = process.env.HOOSHVANA_API_KEY || "";
 const HOOSHVANA_MODEL = process.env.HOOSHVANA_MODEL || "qwen/qwen3.8-flash";
 const HF_TOKEN = process.env.HF_TOKEN || "";
 const HF_MODEL = process.env.HF_MODEL || "openai/gpt-oss-120b:cheapest";
+const DISABLE_BOT_WORKERS = process.env.DOC_DISABLE_BOT_WORKERS === "true";
 const AI_PROVIDER_COOLDOWN_SETTING = "ai_provider_cooldowns";
 let aiProviderCooldowns = {};
 let aiProviderCooldownsLoaded = false;
@@ -2064,9 +2065,13 @@ async function startServer() {
     await loadBaleTokenConfig();
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`DOC AI is running on port ${PORT}`);
-      startRubikaPolling();
-      startBalePolling();
-      console.log("Rubika and Bale polling workers are ready; they activate when bots are connected.");
+      if (DISABLE_BOT_WORKERS) {
+        console.log("Bot polling workers are disabled by DOC_DISABLE_BOT_WORKERS.");
+      } else {
+        startRubikaPolling();
+        startBalePolling();
+        console.log("Rubika and Bale polling workers are ready; they activate when bots are connected.");
+      }
     });
   } catch (error) {
     console.error("Database startup error:", error.message);

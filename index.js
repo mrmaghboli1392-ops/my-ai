@@ -30,14 +30,18 @@ const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID || "";
 const GITHUB_CLIENT_SECRET = process.env.GITHUB_CLIENT_SECRET || "";
 const ADMIN_USERNAME = String(process.env.DOC_ADMIN_USERNAME || "mohammadreza").trim().toLowerCase();
 
-// Route requests through configured providers with automatic fallback.
+// Route each request to one provider at a time; fall back only after a failure.
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || "";
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
+const OPENROUTER_VISION_MODEL = process.env.OPENROUTER_VISION_MODEL || "";
 const CLOUDFLARE_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || "";
 const CLOUDFLARE_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || "";
 const CLOUDFLARE_AI_MODEL = process.env.CLOUDFLARE_AI_MODEL || "@cf/meta/llama-3.2-3b-instruct";
+const AI_PROVIDER_COOLDOWN_SETTING = "ai_provider_cooldowns";
+let aiProviderCooldowns = {};
+let aiProviderCooldownsLoaded = false;
 
 function hasTextAIProvider() {
   return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY ||
@@ -62,6 +66,89 @@ function completionResult(content) {
     status: 200,
     json: async () => ({ choices: [{ message: { content: String(content).trim() } }] })
   };
+}
+
+function retryAfterFromResponse(response, data = {}) {
+  const retryAfter = response.headers?.get?.("retry-after");
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.ceil(seconds * 1000);
+    const date = Date.parse(retryAfter);
+    if (Number.isFinite(date) && date > Date.now()) return date - Date.now();
+  }
+  const reset = response.headers?.get?.("x-ratelimit-reset");
+  if (reset) {
+    const numeric = Number(reset);
+    if (Number.isFinite(numeric) && numeric > 0) {
+      const timestamp = numeric > 1e12 ? numeric : numeric > 1e9 ? numeric * 1000 : Date.now() + numeric * 1000;
+      if (timestamp > Date.now()) return timestamp - Date.now();
+    }
+    const date = Date.parse(reset);
+    if (Number.isFinite(date) && date > Date.now()) return date - Date.now();
+  }
+  const details = data?.error?.details || data?.details || [];
+  const retryInfo = Array.isArray(details)
+    ? details.find(item => String(item?.["@type"] || "").includes("RetryInfo"))
+    : null;
+  const delay = retryInfo?.retryDelay;
+  if (typeof delay === "string") {
+    const match = delay.match(/^(\d+(?:\.\d+)?)s$/);
+    if (match) return Math.ceil(Number(match[1]) * 1000);
+  }
+  return null;
+}
+
+async function loadAIProviderCooldowns() {
+  if (aiProviderCooldownsLoaded) return aiProviderCooldowns;
+  aiProviderCooldownsLoaded = true;
+  if (db) {
+    try {
+      const result = await db.query("SELECT value FROM doc_settings WHERE key = $1", [AI_PROVIDER_COOLDOWN_SETTING]);
+      if (result.rows[0]?.value) {
+        const parsed = JSON.parse(result.rows[0].value);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) aiProviderCooldowns = parsed;
+      }
+    } catch (error) {
+      console.warn("AI provider cooldown state could not be loaded from database.");
+    }
+  }
+  return aiProviderCooldowns;
+}
+
+async function saveAIProviderCooldowns() {
+  if (!db) return;
+  try {
+    await db.query(
+      "INSERT INTO doc_settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+      [AI_PROVIDER_COOLDOWN_SETTING, JSON.stringify(aiProviderCooldowns)]
+    );
+  } catch (error) {
+    console.warn("AI provider cooldown state could not be saved.");
+  }
+}
+
+async function setAIProviderCooldown(key, durationMs, reason) {
+  if (!durationMs || durationMs <= 0) return;
+  await loadAIProviderCooldowns();
+  aiProviderCooldowns[key] = { until: Date.now() + durationMs, reason: String(reason || "provider unavailable").slice(0, 100) };
+  await saveAIProviderCooldowns();
+}
+
+async function clearAIProviderCooldown(key) {
+  await loadAIProviderCooldowns();
+  if (aiProviderCooldowns[key]) {
+    delete aiProviderCooldowns[key];
+    await saveAIProviderCooldowns();
+  }
+}
+
+function cooldownDurationForFailure(provider, result, category) {
+  const status = Number(result?.status || 0);
+  if (status === 429) return result.retryAfterMs || (provider.id === "openrouter" ? 60 * 60 * 1000 : 15 * 60 * 1000);
+  if (status === 402 || status === 401 || status === 403 || status === 404) return 6 * 60 * 60 * 1000;
+  if (status === 400 && category === "vision") return 12 * 60 * 60 * 1000;
+  if (status >= 500 || !status) return 60 * 1000;
+  return 5 * 60 * 1000;
 }
 
 function geminiRequestParts(messages) {
@@ -109,7 +196,10 @@ async function callGemini(messages, temperature, maxTokens) {
     }
   );
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) return { ok: false, status: response.status, error: data?.error?.message || "" };
+  if (!response.ok) return {
+    ok: false, status: response.status, error: data?.error?.message || "",
+    retryAfterMs: retryAfterFromResponse(response, data)
+  };
   const content = (data.candidates?.[0]?.content?.parts || [])
     .filter(part => typeof part.text === "string").map(part => part.text).join("\n");
   return { ok: true, content };
@@ -127,13 +217,17 @@ async function callCloudflare(messages, temperature, maxTokens) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.success === false) {
-    return { ok: false, status: response.status || 502, error: data.errors?.[0]?.message || "" };
+    return {
+      ok: false, status: response.status || 502, error: data.errors?.[0]?.message || "",
+      retryAfterMs: retryAfterFromResponse(response, data)
+    };
   }
   return { ok: true, content: data.result?.response || data.result?.output_text || "" };
 }
 
 function openAIProvider(name, url, key, model, messages, temperature, maxTokens, extraHeaders = {}, tokenParameter = "max_tokens") {
   return {
+    id: name.toLowerCase().replace(/\s+vision$/, "").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, ""),
     name,
     run: async () => {
       const response = await fetch(url, {
@@ -152,38 +246,63 @@ function openAIProvider(name, url, key, model, messages, temperature, maxTokens,
         signal: AbortSignal.timeout(60000)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) return { ok: false, status: response.status, error: data?.error?.message || "" };
+      if (!response.ok) return {
+        ok: false, status: response.status, error: data?.error?.message || "",
+        retryAfterMs: retryAfterFromResponse(response, data)
+      };
       return { ok: true, content: data.choices?.[0]?.message?.content };
     }
   };
 }
 
 async function runProviderFallback(providers, taskLabel) {
+  const category = taskLabel === "vision" ? "vision" : "text";
+  const state = await loadAIProviderCooldowns();
+  const now = Date.now();
+  const available = providers.filter(provider => {
+    if (!provider) return false;
+    const until = Number(state[provider.id + ":" + category]?.until || 0);
+    return until <= now;
+  });
+  if (!available.length) {
+    return {
+      ok: false,
+      status: 503,
+      json: async () => ({ error: { message: "All configured AI providers are temporarily unavailable or in cooldown." } })
+    };
+  }
+
   let lastStatus = 503;
-  for (const provider of providers.filter(Boolean)) {
+  for (const provider of available) {
+    const cooldownKey = provider.id + ":" + category;
     try {
       const result = await provider.run();
       if (!result.ok) {
         lastStatus = result.status || 502;
-        console.warn(provider.name + " returned HTTP " + lastStatus + "; trying next AI provider.");
+        const cooldownMs = cooldownDurationForFailure(provider, result, category);
+        await setAIProviderCooldown(cooldownKey, cooldownMs, "HTTP " + lastStatus);
+        console.warn(provider.name + " returned HTTP " + lastStatus + "; provider paused temporarily and the next provider will be tried.");
         continue;
       }
       if (!result.content || !String(result.content).trim()) {
         lastStatus = 502;
+        await setAIProviderCooldown(cooldownKey, 60 * 1000, "empty response");
         console.warn(provider.name + " returned an empty response; trying next AI provider.");
         continue;
       }
+      await clearAIProviderCooldown(cooldownKey);
       console.log("AI response generated by " + provider.name + " (" + taskLabel + ").");
       return completionResult(result.content);
     } catch (error) {
       lastStatus = 502;
+      await setAIProviderCooldown(cooldownKey, 60 * 1000, "network error");
       console.warn(provider.name + " request failed; trying next AI provider.");
     }
   }
   return {
     ok: false,
     status: lastStatus,
-    json: async () => ({ error: { message: "All configured AI providers failed." } })
+    json: async () => ({ error: { message: "All configured AI providers failed or are temporarily unavailable." } })
   };
 }
 
@@ -197,6 +316,7 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
     "mistral-small-latest", messages, temperature, maxTokens
   ) : null;
   const cohere = COHERE_API_KEY ? {
+    id: "cohere",
     name: "Cohere",
     run: async () => {
       const response = await fetch("https://api.cohere.com/v2/chat", {
@@ -206,7 +326,10 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
         signal: AbortSignal.timeout(60000)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) return { ok: false, status: response.status, error: data?.message || "" };
+      if (!response.ok) return {
+        ok: false, status: response.status, error: data?.message || "",
+        retryAfterMs: retryAfterFromResponse(response, data)
+      };
       return {
         ok: true,
         content: (data.message?.content || []).filter(item => item.type === "text" && typeof item.text === "string")
@@ -215,6 +338,7 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
     }
   } : null;
   const gemini = GEMINI_API_KEY ? {
+    id: "gemini",
     name: "Gemini",
     run: () => callGemini(messages, temperature, maxTokens)
   } : null;
@@ -224,6 +348,7 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
     { "HTTP-Referer": APP_BASE_URL, "X-Title": "DOC AI" }
   ) : null;
   const cloudflare = CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID ? {
+    id: "cloudflare",
     name: "Cloudflare Workers AI",
     run: () => callCloudflare(messages, temperature, maxTokens)
   } : null;
@@ -238,18 +363,20 @@ async function requestVisionCompletion({ messages, temperature = 0.7, maxTokens 
   const providers = [];
   if (GROQ_API_KEY) providers.push(openAIProvider(
     "Groq Vision", "https://api.groq.com/openai/v1/chat/completions", GROQ_API_KEY,
-    "qwen/qwen3.8-27b", messages, temperature, maxTokens
+    "qwen/qwen3.8-27b", messages, temperature, maxTokens, {}, "max_completion_tokens"
   ));
   if (GEMINI_API_KEY) providers.push({
+    id: "gemini",
     name: "Gemini Vision",
     run: () => callGemini(messages, temperature, maxTokens)
   });
-  if (OPENROUTER_API_KEY) providers.push(openAIProvider(
+  if (OPENROUTER_API_KEY && OPENROUTER_VISION_MODEL) providers.push(openAIProvider(
     "OpenRouter Vision", "https://openrouter.ai/api/v1/chat/completions", OPENROUTER_API_KEY,
-    OPENROUTER_MODEL, messages, temperature, maxTokens,
+    OPENROUTER_VISION_MODEL, messages, temperature, maxTokens,
     { "HTTP-Referer": APP_BASE_URL, "X-Title": "DOC AI" }
   ));
   if (COHERE_API_KEY) providers.push({
+    id: "cohere",
     name: "Cohere Vision",
     run: async () => {
       const response = await fetch("https://api.cohere.com/v2/chat", {
@@ -259,7 +386,10 @@ async function requestVisionCompletion({ messages, temperature = 0.7, maxTokens 
         signal: AbortSignal.timeout(60000)
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) return { ok: false, status: response.status, error: data?.message || "" };
+      if (!response.ok) return {
+        ok: false, status: response.status, error: data?.message || "",
+        retryAfterMs: retryAfterFromResponse(response, data)
+      };
       return {
         ok: true,
         content: (data.message?.content || []).filter(item => item.type === "text" && typeof item.text === "string")
@@ -1603,35 +1733,8 @@ app.post("/chat", requireLogin, async (req, res) => {
     );
 
     if (title === "گفتگوی جدید") {
-      try {
-        const titleResponse = await requestTextCompletion({
-          messages: [
-            {
-              role: "system",
-              content: "برای یک گفتگوی فارسی، فقط یک عنوان کوتاه و دقیق ۲ تا ۶ کلمه‌ای بنویس که موضوع اصلی گفتگو را نشان دهد. هیچ توضیح، گیومه یا علامت اضافه‌ای ننویس."
-            },
-            {
-              role: "user",
-              content: "پیام کاربر: " + message.slice(0, 2500) + "\\nپاسخ DOC: " + reply.slice(0, 1500)
-            }
-          ],
-          temperature: 0.2,
-          maxTokens: 40
-        });
-        const titleData = await titleResponse.json();
-        const generatedTitle = titleData.choices?.[0]?.message?.content
-          ?.trim()
-          .replace(/^["'«»]+|["'«»]+$/g, "")
-          .replace(/[\r\n]+/g, " ")
-          .slice(0, 60);
-        if (titleResponse.ok && generatedTitle) title = generatedTitle;
-      } catch (titleError) {
-        console.error("Automatic title generation failed:", titleError.message);
-      }
-
-      if (title === "گفتگوی جدید") {
-        title = message.replace(/\s+/g, " ").slice(0, 38) || "گفتگوی جدید";
-      }
+      // Generate the first title locally so one user message consumes only one AI request.
+      title = message.replace(/\s+/g, " ").trim().slice(0, 38) || "گفتگوی جدید";
       await db.query(
         "UPDATE doc_conversations SET title = $1, updated_at = NOW() WHERE id = $2 AND owner_username = $3",
         [title, conversationId, req.username]

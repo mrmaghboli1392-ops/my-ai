@@ -517,6 +517,99 @@ body.chat-view #chatPanel #messageInput{
   transform:none!important;
 }
 
+
+/* Mobile-first compact navigation: keep chat visible and the sidebar icon-only */
+.mobile-sidebar-toggle{display:none}
+@media(max-width:760px){
+  html,body{height:100%;min-height:100%;overflow:hidden}
+  body.chat-view{overflow:hidden}
+  .container{width:100%;height:100dvh;min-height:100dvh;padding:0;display:block}
+  .panel#chatPanel{width:100%;height:100dvh;min-height:100dvh;border:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column}
+  #chatPanel>.header{flex:0 0 auto;min-height:64px;padding:9px 12px;gap:8px}
+  #chatPanel .brand{gap:8px}
+  #chatPanel .brand .logo{width:40px;height:40px;border-radius:13px;font-size:23px}
+  #chatPanel .header h1{font-size:17px}
+  #chatPanel .header p{font-size:10px;margin-top:1px}
+  #chatPanel .header-buttons{gap:6px}
+  #chatPanel .icon-btn{padding:8px 10px}
+  #chatPanel .mobile-sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:40px}
+  .workspace{position:relative;display:block;flex:1;min-height:0;height:calc(100dvh - 64px);overflow:hidden}
+  #mainSidebar.sidebar{
+    position:absolute;z-index:40;top:0;right:0;bottom:0;width:64px;min-height:0;
+    padding:10px 7px;gap:10px;overflow:visible;
+    border-left:1px solid var(--border);border-bottom:0;
+    display:flex;flex-direction:column;align-items:stretch;
+    background:var(--panel2);box-shadow:0 8px 28px #0002;
+    transition:width .22s ease,padding .22s ease;
+  }
+  #mainSidebar.sidebar.is-expanded{
+    width:min(278px,calc(100vw - 76px));padding:12px;
+    box-shadow:0 12px 35px #0007;
+  }
+  #mainSidebar .section-nav{display:grid;grid-template-columns:1fr;gap:8px}
+  #mainSidebar .section-nav-btn{
+    width:100%;height:48px;min-height:48px;padding:0;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:0;white-space:nowrap;overflow:hidden;border-radius:13px
+  }
+  #mainSidebar .section-nav-btn::before{content:attr(data-icon);font-size:21px;line-height:1}
+  #mainSidebar.is-expanded .section-nav-btn{justify-content:flex-start;padding:0 13px;font-size:12px;text-align:right}
+  #mainSidebar.is-expanded .section-nav-btn::before{margin-left:9px;font-size:17px}
+  #mainSidebar .nav-label{display:none}
+  #mainSidebar.is-expanded .nav-label{display:inline}
+  #mainSidebar .ai-sidebar-content,#mainSidebar .rubika-sidebar-content{gap:9px;min-height:0;overflow:hidden}
+  #mainSidebar .new-chat{
+    width:48px;height:48px;min-height:48px;padding:0;margin:0 auto;
+    border-radius:14px;font-size:0;display:flex;align-items:center;justify-content:center
+  }
+  #mainSidebar .new-chat::before{content:"＋";font-size:26px;line-height:1}
+  #mainSidebar.is-expanded .new-chat{width:100%;height:44px;min-height:44px;font-size:12px}
+  #mainSidebar.is-expanded .new-chat::before{content:none}
+  #mainSidebar .conversation-heading{display:none}
+  #mainSidebar .conversation-list{display:none}
+  #mainSidebar.is-expanded .conversation-heading{display:flex;align-items:center;justify-content:space-between}
+  #mainSidebar.is-expanded .conversation-list{display:flex;flex-direction:column;max-height:none;min-height:80px;flex:1;overflow-y:auto;overflow-x:hidden}
+  #mainSidebar .conversation{min-width:0;width:100%}
+  #mainSidebar .sidebar-bottom{margin-top:auto;display:flex;justify-content:center}
+  #mainSidebar .profile-card{justify-content:center;padding:5px;border:0;background:transparent;gap:0}
+  #mainSidebar .profile-avatar{width:42px;height:42px;flex:none}
+  #mainSidebar .profile-details{display:none}
+  #mainSidebar .profile-menu-wrap{display:none}
+  #mainSidebar.is-expanded .profile-card{justify-content:flex-start;padding:9px;border:1px solid var(--border);background:var(--panel);gap:9px}
+  #mainSidebar.is-expanded .profile-details{display:grid;min-width:0}
+  #mainSidebar.is-expanded .profile-menu-wrap{display:block;margin-right:auto}
+  #mainSidebar.is-expanded .sidebar-bottom{display:grid}
+  .workspace>main{width:100%;height:100%;min-height:0;max-height:none;margin:0;padding-right:76px!important;padding-left:10px!important;padding-top:12px!important;padding-bottom:12px!important;overflow-y:auto}
+  #chatMain.chat-main{display:flex;flex-direction:column;min-height:0;height:100%;overflow:hidden}
+  #chatMain .welcome{padding:8px 0 10px}
+  #chatMain .welcome-mark{width:44px;height:44px;margin-bottom:6px;border-radius:15px;font-size:23px}
+  #chatMain .welcome h2{font-size:19px;margin:5px 0}
+  #chatMain .welcome>p:not(.eyebrow){font-size:11px;line-height:1.8}
+  #chatMain .starter-prompts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px auto 4px}
+  #chatMain .starter-card{min-height:66px;padding:8px;gap:3px;border-radius:12px}
+  #chatMain .starter-card span{font-size:16px}
+  #chatMain .starter-card b{font-size:10px}
+  #chatMain .starter-card small{font-size:9px}
+  #chatMain .active-title{font-size:11px;padding:2px 0}
+  #chatMain .chat-area{flex:1 1 auto;width:100%;height:auto;min-height:90px;max-height:none;padding:6px 0;overflow-y:auto}
+  #chatMain .message{max-width:96%;font-size:13px;padding:10px 12px;margin:8px 0}
+  #chatMain .composer{flex:0 0 auto;width:100%;margin:7px auto 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #chatMain .chat-form{gap:5px;padding:5px;border-radius:15px}
+  #chatMain .chat-form textarea{min-height:40px;max-height:110px;padding:7px;font-size:13px}
+  #chatMain .attach-btn{height:40px;min-width:36px;font-size:18px}
+  #chatMain .send-btn{height:40px;min-width:55px;padding:7px 8px;font-size:11px}
+  #chatMain .hint{font-size:9px;margin:4px 1px 0}
+  .pishghadam-main,.tools-main,.billing-main,.plans-main,.bot-connect-main,.rubika-main{min-height:0}
+}
+@media(max-width:390px){
+  #chatPanel>.header{min-height:58px}
+  .workspace{height:calc(100dvh - 58px)}
+  #chatMain .welcome>p:not(.eyebrow){display:none}
+  #chatMain .starter-prompts{margin-top:8px}
+  #chatMain .starter-card{min-height:58px}
+  #chatMain .send-btn{min-width:45px;font-size:10px}
+}
+
 </style>
 </head>
 <body>
@@ -549,18 +642,18 @@ body.chat-view #chatPanel #messageInput{
 <section class="panel" id="chatPanel" style="display:none">
   <header class="header">
     <div class="brand"><div class="logo">🤖</div><div><h1>DOC AI</h1><p>✨ دستیار هوشمند شخصی تو</p></div></div>
-    <div class="header-buttons"><button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button></div>
+    <div class="header-buttons"><button class="icon-btn mobile-sidebar-toggle" id="mobileSidebarToggle" type="button" aria-label="باز کردن منوی کناری" aria-expanded="false" title="منو">☰</button><button class="icon-btn" id="themeButton" title="تغییر پوسته">🌙</button></div>
   </header>
   <div id="premiumRequiredNotice" role="alert" aria-live="assertive">برای ادامه نیاز به خرید اشتراک است.</div>
   <div class="workspace">
-    <aside class="sidebar">
+    <aside class="sidebar" id="mainSidebar">
       <div class="section-nav">
-        <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-expanded="true">🤖 هوش مصنوعی DOC</button>
-        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-expanded="false">✨ پیشقدم</button>
-        <button class="section-nav-btn" id="toolsSectionButton" type="button" aria-expanded="false">🔗 اتصال ابزارها</button>
+        <button class="section-nav-btn active" id="aiSectionButton" type="button" aria-label="هوش مصنوعی DOC" data-icon="🤖" aria-expanded="true"><span class="nav-label">هوش مصنوعی DOC</span></button>
+        <button class="section-nav-btn" id="pishghadamSectionButton" type="button" aria-label="پیشقدم" data-icon="✨" aria-expanded="false"><span class="nav-label">پیشقدم</span></button>
+        <button class="section-nav-btn" id="toolsSectionButton" type="button" aria-label="اتصال ابزارها" data-icon="🔗" aria-expanded="false"><span class="nav-label">اتصال ابزارها</span></button>
       </div>
             <div class="ai-sidebar-content" id="aiSidebarContent">
-        <button class="primary-btn new-chat" id="newChatButton">＋ گفتگوی جدید</button>
+        <button class="primary-btn new-chat" id="newChatButton" type="button" aria-label="گفتگوی جدید" title="گفتگوی جدید"><span class="nav-label">＋ گفتگوی جدید</span></button>
         <div class="conversation-heading"><div class="side-title">گفتگوهای قبلی 💬</div><button class="collapse-conversations-btn" id="toggleConversationsButton" type="button" aria-label="جمع کردن گفتگوها" aria-expanded="true" title="جمع کردن گفتگوها"><svg class="collapse-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></button></div>
         <div class="conversation-list" id="conversationList"></div>
         
@@ -1541,6 +1634,26 @@ document.getElementById("backToBillingButton").addEventListener("click",()=>{
   }
   refreshBillingStatus();
   requestAnimationFrame(updateDocCustomScrollbars);
+});
+
+
+function setMobileSidebarExpanded(expanded){
+  const sidebar=document.getElementById("mainSidebar");
+  const toggle=document.getElementById("mobileSidebarToggle");
+  if(!sidebar||!toggle)return;
+  sidebar.classList.toggle("is-expanded",Boolean(expanded));
+  toggle.setAttribute("aria-expanded",String(Boolean(expanded)));
+  toggle.setAttribute("aria-label",expanded?"بستن منوی کناری":"باز کردن منوی کناری");
+  toggle.textContent=expanded?"✕":"☰";
+}
+document.getElementById("mobileSidebarToggle").addEventListener("click",()=>{
+  const sidebar=document.getElementById("mainSidebar");
+  setMobileSidebarExpanded(!sidebar.classList.contains("is-expanded"));
+});
+document.getElementById("mainSidebar").addEventListener("click",event=>{
+  if(event.target.closest("#aiSectionButton,#pishghadamSectionButton,#toolsSectionButton,#newChatButton,#conversationList .select-chat,#rubikaSectionButton,#rubikaRefreshButton")){
+    if(window.matchMedia("(max-width: 760px)").matches)setMobileSidebarExpanded(false);
+  }
 });
 
 document.getElementById("aiSectionButton").addEventListener("click",()=>switchSection("ai"));

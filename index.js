@@ -43,6 +43,8 @@ const HOOSHI_API_KEY = process.env.HOOSHI_API_KEY || "";
 const HOOSHI_MODEL = process.env.HOOSHI_MODEL || "openai/gpt-5.5";
 const NOVIN_API_KEY = process.env.NOVIN_API_KEY || "";
 const NOVIN_MODEL = process.env.NOVIN_MODEL || "openai/gpt-4o";
+const HOOSHVANA_API_KEY = process.env.HOOSHVANA_API_KEY || "";
+const HOOSHVANA_MODEL = process.env.HOOSHVANA_MODEL || "qwen/qwen3.8-flash";
 const AI_PROVIDER_COOLDOWN_SETTING = "ai_provider_cooldowns";
 let aiProviderCooldowns = {};
 let aiProviderCooldownsLoaded = false;
@@ -50,7 +52,7 @@ let aiProviderCooldownsLoaded = false;
 function hasTextAIProvider() {
   return Boolean(GROQ_API_KEY || MISTRAL_API_KEY || COHERE_API_KEY ||
     GEMINI_API_KEY || OPENROUTER_API_KEY ||
-    (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID) || HOOSHI_API_KEY || NOVIN_API_KEY);
+    (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ACCOUNT_ID) || HOOSHI_API_KEY || NOVIN_API_KEY || HOOSHVANA_API_KEY);
 }
 
 function hasVisionAIProvider() {
@@ -364,10 +366,14 @@ async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 
     "Novin Cloud", "https://iapi.novin.cloud/v1/chat/completions", NOVIN_API_KEY,
     NOVIN_MODEL, messages, temperature, maxTokens
   ) : null;
+  const hooshvana = HOOSHVANA_API_KEY ? openAIProvider(
+    "Hooshvana", "https://hooshvana.ir/api/v1/chat/completions", HOOSHVANA_API_KEY,
+    HOOSHVANA_MODEL, messages, temperature, maxTokens
+  ) : null;
 
   const providers = task === "analysis"
-    ? [gemini, cohere, groq, openrouter, mistral, cloudflare, hooshi, novin]
-    : [groq, gemini, openrouter, mistral, cohere, cloudflare, hooshi, novin];
+    ? [gemini, cohere, groq, openrouter, mistral, cloudflare, hooshi, novin, hooshvana]
+    : [groq, gemini, openrouter, mistral, cohere, cloudflare, hooshi, novin, hooshvana];
   return runProviderFallback(providers, task);
 }
 

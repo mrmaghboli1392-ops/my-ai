@@ -118,7 +118,7 @@ async function callGemini(messages, temperature, maxTokens) {
 async function callCloudflare(messages, temperature, maxTokens) {
   const url = "https://api.cloudflare.com/client/v4/accounts/" +
     encodeURIComponent(CLOUDFLARE_ACCOUNT_ID) + "/ai/run/" +
-    encodeURIComponent(CLOUDFLARE_AI_MODEL);
+    CLOUDFLARE_AI_MODEL;
   const response = await fetch(url, {
     method: "POST",
     headers: { "Authorization": "Bearer " + CLOUDFLARE_API_TOKEN, "Content-Type": "application/json" },
@@ -132,7 +132,7 @@ async function callCloudflare(messages, temperature, maxTokens) {
   return { ok: true, content: data.result?.response || data.result?.output_text || "" };
 }
 
-function openAIProvider(name, url, key, model, messages, temperature, maxTokens, extraHeaders = {}) {
+function openAIProvider(name, url, key, model, messages, temperature, maxTokens, extraHeaders = {}, tokenParameter = "max_tokens") {
   return {
     name,
     run: async () => {
@@ -147,7 +147,7 @@ function openAIProvider(name, url, key, model, messages, temperature, maxTokens,
           model,
           messages,
           temperature,
-          max_tokens: maxTokens
+          [tokenParameter]: maxTokens
         }),
         signal: AbortSignal.timeout(60000)
       });
@@ -190,7 +190,7 @@ async function runProviderFallback(providers, taskLabel) {
 async function requestTextCompletion({ messages, temperature = 0.7, maxTokens = 1200, task = "general" }) {
   const groq = GROQ_API_KEY ? openAIProvider(
     "Groq", "https://api.groq.com/openai/v1/chat/completions", GROQ_API_KEY,
-    "openai/gpt-oss-120b", messages, temperature, maxTokens
+    "openai/gpt-oss-120b", messages, temperature, maxTokens, {}, "max_completion_tokens"
   ) : null;
   const mistral = MISTRAL_API_KEY ? openAIProvider(
     "Mistral", "https://api.mistral.ai/v1/chat/completions", MISTRAL_API_KEY,
